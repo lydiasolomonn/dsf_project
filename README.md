@@ -78,8 +78,7 @@ and evaluated on houses.
 ### Data (`01_preprocess.ipynb`)
 4. Target: one value per building, its latest 3-year average ending in 2023 or later. Yearly values of the same building are
 so similar that a model could copy the answer across training and test data. Older averages describe buildings before
-renovations; using only periods ending in 2025 or later would cost about 450 of our 1,531 houses. Values have fallen over
-time (about −43 MJ/m² for the same buildings between periods ending in 2023 and 2026); we accept this year effect.
+renovations; using only periods ending in 2025 or later would cost about 450 of our 1,531 houses. Values fall over time (median −42 MJ/m² for the same houses from 2023 to 2026), so the 27% of house targets ending in 2023 or 2024 may be up to about 40 MJ/m² too high. We accept this year effect.
 5. Implausible values: we remove 3-year averages below 50 or above 1,500 MJ/m² per year (25 buildings, 1 house). Even very
 efficient buildings lie above 50, so lower values point to a wrong floor area; values above 1,500, about three times the
 threshold, point to data errors.
