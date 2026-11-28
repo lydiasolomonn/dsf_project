@@ -41,16 +41,9 @@
 
 % =====================================================================
 \section{Problem and decision}
-\owner{Person 5}{0.5 page}
-\todo{
-\begin{itemize}
-  \item The decision: OCEN has limited staff and must choose which owners of undeclared buildings to contact first
-        (reminders, checks, advice). About 24,000 buildings have no index yet, mostly houses.
-  \item The heating index (IDC) and the threshold of 450 MJ/m\textsuperscript{2} per year [legal source].
-  \item Our question: predict, from the building register only, which houses are likely above 450, and rank them.
-  \item What the result cannot tell (ranking aid, not a measurement; predictive, not causal).
-  \item Source: project description, section 1.
-\end{itemize}}
+The heating energy used by a building is measured in the canton of Geneva each year with the heating energy index (IDC), in MJ/m\textsuperscript{2} per year. The owners of buildings whose index, averaged over three years, exceeds 450 are required to act upon it \cite{ren}. However, small residential buildings that contain fewer than five heat consumers, especially individual houses, are not obliged to report their indexes. Therefore, there are about 22,000 indexes to which OCEN does not have access. Furthermore, with limited staff, the office has to decide which owners to contact first, for reminders, checks or advice.
+We support the decision with a ranking and pick the top 20\%. For every house without a heating index value we predict its index and sort the houses in descending order, and then the office contacts the top 20\% of the list. The cutoff is the moment of this decision, before a house declares: the model may only use what the office already knows, which is the federal building register (construction period, energy source, size, dwellings, municipality).
+Result: using this ranking, 61.5\% of the houses in the top 20\% of the list are really above 450, against 35.9\% for a random list.
 
 % ======================================================================
 \section{Data}
@@ -107,12 +100,40 @@ their target years (Table~\ref{tab:mergeloss}).
 
 
 \subsection{Descriptive analysis}
-\todo{Distribution of the target, by building class and construction period: 1--2 figures (task 15).
-Share above 450: 38\% of houses, 29\% of all buildings.}
+In the cross-validation data, 29\% of all buildings and 38\% of the 1,171 houses lie above 450, so 38\% is the hit rate of a random list. Apartment buildings make up 9,416 of the 12,710 buildings, while houses are only 1,171. If we scored models on all buildings, apartment buildings would dominate the score; since the office needs a ranking of houses, we score every model on houses only.
+
+Among houses, age and heating matter most: about 48\% of the houses built before 1981 lie above 450, against 18.5\% of those built after 2000. 84\% of the houses use oil or gas, and within those groups 45.3\% of oil-heated and 41.2\% of gas-heated houses are above the 450 limit. Compared with the overall 38\% and with heat-pump houses (19\%), oil- and gas-heated houses are more often problem houses, so heating type is an important feature for predicting which houses are above 450.
+
+The expert rule, our simple baseline, applies these two patterns, age and heating. This simple rule finds 45\% problem houses in its top 20\%, which is better than random choice (38\%).
+
+
+
+
 
 \subsection{Declared versus undeclared houses}
-\todo{Comparison table on register characteristics and one paragraph on what the differences mean for our result
-(task 14, feedback point 1). Target group definition (task 13).}
+The model learns from declared houses but is meant for undeclared ones. We define this target group with the declaration status file: of the 23,123 residential buildings with fewer than five heat consumers, 22,439 have no value, 22,098 are in the register, 22,083 still exist and 21,377 are houses with one or two dwellings. These 21,377 houses are the ones the office would rank. Table~\ref{tab:declared} compares them with the 1,171 declared houses.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Share of houses (\%) & Declared & Undeclared \\
+\midrule
+Built before 1946 & 26.5 & 22.8 \\
+Built after 2000  & 21.2 & 21.1 \\
+Gas               & 51.2 & 41.3 \\
+Heat pump         &  2.6 &  7.1 \\
+Electric          &  1.2 &  4.8 \\
+One dwelling      & 71.6 & 93.9 \\
+City of Geneva    &  9.6 &  1.9 \\
+Median footprint area (m\textsuperscript{2}) & 103 & 99 \\
+\bottomrule
+\end{tabular}
+\caption{Declared houses (cross-validation data, 1,171) and undeclared houses of the target group (21,377) (\texttt{output/tables/describe\_declared\_vs\_undeclared.csv}).}
+\label{tab:declared}
+\end{table}
+
+Age and size, the strongest drivers of the index, are almost the same in both groups, so the model has learned from houses like most of the undeclared ones. The heating differs: undeclared houses use heat pumps and electric heating about three times as often (12\% vs.\ 4\%), and the model has seen only about 45 such houses in training, so its predictions for them are less reliable. As these houses usually have a low index, the share above 450 in the target group is probably lower than the 38\% in our data, and our hit rates may be somewhat optimistic for the office's list.
 
 % =====================================================================
 \section{Method}
@@ -176,8 +197,7 @@ for the walls. We add these two columns; they need no extra data. \emph{House in
 all buildings plus a separate deviation for houses, which the penalty pulls towards zero unless the data support it.
 
 \subsection{Classification variant}
-\todo{Logistic regression on ``above 450 or not''; same folds, features and selection measure; C chosen by
-cross-validation; deck 12 measures (task 21, \texttt{code/04\_models.ipynb}, section 6).}
+The office's decision is a yes/no question for each house, so we also predicted directly whether a house lies above 450. Logistic regression learns from the label ``above 450 or not'' (38\% of houses are positive, balanced enough to need no class weights) and ranks houses by the predicted probability. It uses the same pipeline, folds, features and selection measure as the regressions; the label is created inside the pipeline, so the expert-rule column still learns from the index. The penalty $C$ was chosen by cross-validation like $\alpha$ ($C = 10$). At a cut-off of 0.5 we also report accuracy, precision, recall and the AUC.
 
 \subsection{Extra check: a tree model}
  To see whether the register holds more information than a linear model can use, we also fitted gradient
@@ -253,8 +273,7 @@ The MAE gets slightly worse, so these models do not predict exact values better,
 As $\alpha$ was chosen on the same folds, the ridge gain is slightly optimistic; the final choice follows in Section~\ref{sec:choice}.
 
 \subsection{Classification versus regression}
-\todo{Logistic regression 54.5\% vs.\ regression models 53.6--54.5\%; all differences below one SE; confusion matrix
-and precision/recall in one sentence (\texttt{code/04\_models.ipynb}, section 6; \texttt{output/tables/models\_cv\_classification\_vs\_regression.csv}).}
+Logistic regression ranks houses as well as the regressions, but not better: 54.5\%~$\pm$~2.2 of the houses in its top 20\% lie above 450 without the expert-rule column (53.6\% with it), against 53.6--54.5\% for linear regression, ridge and lasso (Table~\ref{tab:models}). Fold by fold on the same houses, the differences are 0.0 to 0.9 points, smaller than their standard errors (1.1 to 3.7), and logistic regression is ahead in at most 2 of 5 folds (AUC 0.66--0.69 for all). As a yes/no rule it is right for 66\% of the houses, only a little more than the 62\% of saying ``no'' to every house; when it says ``yes'' it is right 57\% of the time (precision), and it finds 48\% of the houses above 450 (recall). Trained on houses only it reaches 57.4\%, still below ridge on houses only (60.4\%). We therefore keep the regression, which ranks as well and also gives an estimated index.
 
 
 
@@ -311,14 +330,20 @@ between 400 and 450, close to the threshold. The problem houses the list misses 
 
 % =====================================================================
 \section{Limitations and conclusion}
-\owner{Person 5, with input from all}{0.5 page}
-\todo{
-\begin{itemize}
-  \item Declared houses may differ from undeclared ones (section 2.5).
-  \item Register shows today's state; occupant behaviour, insulation and renovations are not in the data.
-  \item Ranking aid, not a measurement; predictive, not causal.
-  \item Conclusion in 3--4 sentences: what the office gains (e.g.\ problem houses per 100 contacted owners).
-\end{itemize}}
+Our results have five main limitations. First, we learn from houses that declare and apply the model
+to houses that do not. Most of our declared houses (1,036 of 1,171) have a different declaration status
+than the target group, and the undeclared houses use heat pumps and electric heating more often (12\% vs.\
+4\%), partly because our heating checks removed houses that had recently switched. As the target group has
+no values, the model cannot be checked on it. Second, the register does not record renovations, insulation
+or how a house is used, and it shows today's heating, not the one that produced the value; this causes the
+largest errors. Third, there are few houses: with about 47 houses in the top 20\% of a fold and 39 in the
+test set, differences of a few points may be chance. On the test set, the model and the expert rule cannot
+be told apart (61.5\% vs.\ 59.0\%). Fourth, values fall over time, so older targets (27\% of houses) may be
+up to about 40~MJ/m\textsuperscript{2} too high. Finally, the model ranks houses: it does not measure a
+house's index, and it does not say why a house is high.
+
+On the 195 test houses, 61.5\% of the houses in the model's top 20\% are really above 450, against 35.9\% for a random list; this matches the cross-validation result (60.1\%). For the office, contacting the top 20\% of the 21,377 undeclared houses means about 4,275 owners, of whom about six in ten would be above the limit instead of fewer than four in ten. Our model beats both random choice and the simple expert rule; furthermore, it only needs public data, so the office can use it right away to decide whom to contact first.
+ 
 
 % =====================================================================
 \begin{thebibliography}{9}
