@@ -38,14 +38,14 @@ All notebooks and modules take the seed from `config.py` (decision 19).
 | Step | File | What it does | Output |
 |---|---|---|---|
 | – | `00_main.ipynb` | runs the notebooks below in order | – |
-| 1 Data | `01_preprocess.ipynb` | target, implausible values, register features, house flag, year effect, heating checks, split groups, merge loss (tasks 6–12) | `data/processed/building_clean.csv`, `output/tables/preprocess_merge_loss.csv`, `output/figures/preprocess_year_effect.png` |
-| 2 Split & pipeline | `02_split_pipeline.ipynb` | test set and folds (task 16); checks of the metric functions, the expert rule and the pipeline (tasks 17, 19) | `data/processed/cv.csv`, `data/processed/test.csv` |
-| 3 Explore | `03_describe.ipynb` | target group, declared vs. undeclared houses, descriptive analysis (tasks 13–15); reads `cv.csv`, so it runs after the split | `output/*/describe_*` |
-| 4 Models | `04_models.ipynb` | all model variants in cross-validation, trained once and compared: baselines (18), linear regression, ridge, lasso (20), classification (21), feature sets (22), houses only (23) | `output/tables/models_*.csv`, `output/figures/models_*.png` |
-| 5 Evaluation | `05_evaluation.ipynb` | choice of the final model in a race of four candidates on five splits (decisions 29–34), error analysis of the final model (24), test set (26), hit-rate curve (27) | `output/tables/choice_*.csv`, `output/tables/evaluation_*.csv`, `output/figures/choice_race.png`, `output/figures/evaluation_*.png` |
+| 1 Data | `01_preprocess.ipynb` | target, implausible values, register features, house flag, year effect, heating checks, split groups, merge loss | `data/processed/building_clean.csv`, `output/tables/preprocess_merge_loss.csv`, `output/figures/preprocess_year_effect.png` |
+| 2 Split & pipeline | `02_split_pipeline.ipynb` | test set and folds; checks of the metric functions, the expert rule and the pipeline | `data/processed/cv.csv`, `data/processed/test.csv` |
+| 3 Explore | `03_describe.ipynb` | target group, declared vs. undeclared houses, descriptive analysis; reads `cv.csv`, so it runs after the split | `output/*/describe_*` |
+| 4 Models | `04_models.ipynb` | all model variants in cross-validation, trained once and compared: baselines, linear regression, ridge, lasso, classification, feature sets, houses only, extra features for houses | `output/tables/models_*.csv`, `output/figures/models_*.png` |
+| 5 Evaluation | `05_evaluation.ipynb` | choice of the final model in a race of four candidates on five splits (decisions 29–34), error analysis of the final model, test set, hit-rate curve | `output/tables/choice_*.csv`, `output/tables/evaluation_*.csv`, `output/figures/choice_race.png`, `output/figures/evaluation_*.png` |
 | shared | `config.py` | seed, threshold, paths, `load_cv()` and `load_test()` | – |
 | shared | `pipeline.py` | preprocessing pipeline, classification wrapper and expert-rule baseline used by all models | – |
-| shared | `metrics.py` | shared metric functions (task 17) | – |
+| shared | `metrics.py` | shared metric functions (hit rate in the top 10% / 20%, MAE) | – |
 | shared | `cv.py` | cross-validation, choice of alpha / C, comparisons and plots | – |
 
 **The test set is locked away.** `02_split_pipeline.ipynb` writes the cross-validation buildings and the test set into
@@ -58,7 +58,6 @@ opens `test.csv` (`load_test()`), once, after the final model is chosen.
 - `data/processed/` – `building_clean.csv` (modelling table, one row per building), `cv.csv` and `test.csv` (the split)
 - `output/tables/`, `output/figures/` – results of the notebooks, named after their step (`preprocess_`, `describe_`, `models_`, `choice_`, `evaluation_`)
 - `report/` – report (`Project_report.tex`) and material for the presentation (`project_flow*.png`, made by `project_flow.py`)
-- `TASKS.md` – task list with owners and status
 - `Predicting the Heating Energy Index of Geneva Buildings (3).md` – project description with the lecturer's feedback
 
 ## Decisions
@@ -114,7 +113,7 @@ predictions of linear regression do not change.
 15. Training mean: every building gets the mean index of the training folds. All scores are equal, so the ranking is random;
 a sanity check.
 16. Expert rule: every building gets the mean index of its construction period × energy group in the training folds, without
-smoothing, as an expert would use it. The models must beat this rule to be useful (lecturer's feedback point 4).
+smoothing, as an expert would use it. The models must beat this rule to be useful.
 
 ### Models in cross-validation (`04_models.ipynb`)
 17. Cross-validation: in every fold the model is trained on the other four folds and scored on the houses of the validation
@@ -176,10 +175,10 @@ average out the luck of one split, but not the limited number of houses.
 32. Rule: the leader has the highest mean over all 25 folds; a simpler candidate at most one corrected standard error behind it
 wins; order from simple to complex (1), (2), (3), (4). The setting of the final model is the one with the highest mean over
 all 25 folds.
-33. Final model (chosen in the coaching): ridge on houses only with compactness, alpha = 3.16. It leads the race (60.1%, ahead in
-4 of 5 runs); the rule would pick ridge without compactness, 1.6 ± 1.7 points behind. Following the lecturer, preferring the
-simpler model pays off when it saves something, for example a data source; compactness needs no extra data, has no drawback
-and has a physical reason.
+33. Final model: ridge on houses only with compactness, alpha = 3.16. It leads the race (60.1%, ahead in
+4 of 5 runs); the rule would pick ridge without compactness, 1.6 ± 1.7 points behind. We still take compactness: the rule
+prefers the simpler model because a more complex one should only be used if it is clearly better, but compactness needs no
+extra data (only floor area and floors), so it costs nothing, and it has a physical reason. The lead may be chance.
 34. No meta-model (stacking): the errors of the candidates correlate 0.94 to 0.99, and a simple average of their predictions
 does not rank houses better than the final model (−0.7 ± 2.2 and −1.2 ± 1.8 points).
 

@@ -38,6 +38,6 @@ def load_cv():
 
 
 def load_test():
-    """The test set (task 16). Use it ONLY in 05_evaluation.ipynb, section 'Test set',
-    exactly once, after the final model is chosen and written into the README (task 26)."""
+    """The test set. Use it ONLY in 05_evaluation.ipynb, section 'Test set',
+    exactly once, after the final model is chosen and written into the README."""
     return pd.read_csv(PROCESSED / "test.csv")

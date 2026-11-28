@@ -1,7 +1,7 @@
 ## pipeline
 ## Turns the cleaned table (data/processed/building_clean.csv) into numbers a model can use.
 ## Everything that learns from data (medians, categories, scaling, rule averages) is fitted
-## inside the pipeline, so it only ever sees the training part of a fold (rule 2 in TASKS.md).
+## inside the pipeline, so it only ever sees the training part of a fold (no information leaks from validation or test data).
 
 import numpy as np
 import pandas as pd
@@ -182,7 +182,7 @@ def _expert_rule_branch(smoothing):
 # ---------------------------------------------------------------------------
 def build_preprocessor(expert_rule=True, heating=True, municipality=True, smoothing=SMOOTHING,
                        area_spline=False, compactness=False, house_interactions=False):
-    """Switches for the feature sets (task 22):
+    """Switches for the feature sets:
     expert_rule=False  without the expert-rule column
     heating=False      without energy group and heating system; the expert rule is then also left out,
                        because it needs the energy group
@@ -234,7 +234,7 @@ def build_pipeline(model, expert_rule=True, heating=True, municipality=True, smo
 # G. Models that need a small adapter
 # ---------------------------------------------------------------------------
 class AboveThreshold(ClassifierMixin, BaseEstimator):
-    """Classification variant (task 21): learns "above 450 or not" from the heating index.
+    """Classification variant: learns "above 450 or not" from the heating index.
 
     The pipeline passes the index y to every step, so the preprocessing (and the expert rule in it)
     still learns from the index, exactly as for the regressions. Only this last step turns y into
@@ -261,7 +261,7 @@ class AboveThreshold(ClassifierMixin, BaseEstimator):
 
 
 class ExpertRuleBaseline(RegressorMixin, BaseEstimator):
-    """Baseline expert rule (task 18, README decision 16): every building gets the mean index of its
+    """Baseline expert rule (README decision 16): every building gets the mean index of its
     construction period x energy group in the training part, without smoothing. A combination not seen
     in training gets the overall mean. Takes the raw table (no preprocessing)."""
 
