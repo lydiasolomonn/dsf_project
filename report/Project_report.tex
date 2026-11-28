@@ -158,33 +158,22 @@ statistical model, and the bar a model has to clear to be worth using.
 \end{itemize}
 
 \subsection{Features and models}\label{sec:models}
-\textbf{Preparation.} Missing numbers of floors (242 buildings) are filled with the median of the training folds.
-Floor area, floors and dwellings are strongly skewed, so we use $\log(1+x)$. The 18 energy-source codes of the
-register are merged into 8 energy groups.
-
 \textbf{The expert rule as one feature.} Instead of about 100 dummies for construction period $\times$ energy group,
-the models get one column: the mean index of the building's combination in the training folds (target encoding).
-Small combinations are pulled towards the overall mean, $(n \cdot \text{mean of the combination} + m \cdot
-\text{overall mean}) / (n + m)$ with $m = 20$. We wrote our own encoder, because scikit-learn's
-\texttt{TargetEncoder} cross-fits internally without our boiler groups. Unlike the expert-rule baseline
-(Section~3.2), the rule is here one feature among others.
+the models get one column: the mean index of the building's combination in the training folds (target encoding),
+with small combinations pulled towards the overall mean, $(n \cdot \text{mean of the combination} + m \cdot
+\text{overall mean}) / (n + m)$ with $m = 20$. Unlike the baseline, the rule is here one feature among others.
 
-\textbf{Models and feature sets.} Linear regression, ridge and lasso are fitted with and without the expert-rule
-column; $\alpha$ is chosen as described in Section~3.2. We also leave out the heating information, the
-municipality, or both: the register shows today's heating, while the target comes from earlier years, and the
-municipality has many small categories. Every model learns either from all buildings or from the houses of the
-training folds only (Section~\ref{sec:housesonly}).
+\textbf{Models and feature sets.} Linear regression, ridge and lasso are fitted on the register features
+(floor area, floors and dwellings as $\log(1+x)$; missing floors filled with the median of the training folds), with and without the expert-rule column. We also leave out the
+heating information, the municipality, or both, because the register shows today's heating while the target comes
+from earlier years. Every model learns either from all buildings or from the houses of the training folds only.
 
-\textbf{Two extra features for houses.} An analysis of the cross-validation errors by feature showed one
-systematic error that changes the list: small houses are predicted too high and medium-sized ones too low.
-\emph{Compactness} addresses this. The register's floor area is the footprint, so the heated area is about
-footprint $\times$ floors. Heat loss per m\textsuperscript{2} grows with the outer surface per
-m\textsuperscript{2}: about $2/\text{floors}$ for roof and floor slab, plus a term in $1/\sqrt{\text{footprint}}$
+\textbf{Two extra features for houses.} The cross-validation errors showed one systematic error that changes the
+list: small houses are predicted too high and medium-sized ones too low. \emph{Compactness} addresses this. The
+register's floor area is the footprint, and heat loss per m\textsuperscript{2} grows with the outer surface per
+m\textsuperscript{2}: about $2/\text{floors}$ for roof and floor slab plus a term in $1/\sqrt{\text{footprint}}$
 for the walls. We add these two columns; they need no extra data. \emph{House interactions} let ridge learn from
-all buildings while houses may differ: a house dummy and a copy ``$\times$ house'' of floor area, floors,
-construction period, energy group, expert rule and compactness, which is 0 for other buildings. The model learns
-one effect from all buildings plus a deviation for houses, and the penalty pulls this deviation towards zero
-unless the data support it.
+all buildings plus a separate deviation for houses, which the penalty pulls towards zero unless the data support it.
 
 \subsection{Classification variant}
 \todo{Logistic regression on ``above 450 or not''; same folds, features and selection measure; C chosen by
@@ -246,21 +235,16 @@ judged on houses only.}
 
 All models beat both baselines clearly (Table~\ref{tab:models}). Trained on all buildings, the linear models
 put about 54 houses above 450 among every 100 on the list, against 45 for the expert rule and 34 for a random
-list. The type of linear model hardly matters: linear regression, ridge and lasso lie within 0.5 points.
-The expert-rule column adds nothing measurable ($-0.9 \pm 3.3$ points for ridge without it), because
-construction period and energy group are already in the model as categories. We keep it, as it does no harm
-and sums up about 100 combinations in one column that the office can understand.
+list. The type of linear model hardly matters (within 0.5 points), and neither does the expert-rule column
+($-0.9 \pm 3.3$ points without it); we keep it, as it does no harm and is easy to explain to the office.
+Leaving out the municipality, the heating information or both changes the hit rate by $-1.7$ to $+1.3$ points,
+all within one standard error. We keep the full set, but the ranking does not depend on the heating recorded in
+the register, which cannot be checked for undeclared houses.
 
-Leaving out the municipality, the heating information or both does not clearly change the ranking either:
-for all three linear models, the differences lie between $-1.7$ and $+1.3$ points, all within one standard
-error. We keep the full set, since the expert rule needs the energy source. Important for the office: the
-ranking does not depend on the heating recorded in the register, which cannot be checked for undeclared houses.
-
-The largest step is to learn from houses only ($+6.0$ points for ridge). On this split,
-compactness gives the same hit rate ($0.0 \pm 1.5$ points), but it removes the systematic error by floor area
-described in Section~3.3. Ridge with house interactions lies in between. As these candidates lie within one
-standard error of each other, the final choice is made on five splits (Section~5.1). The MAE separates the
-models hardly at all (102 to 108 on houses).
+The largest step is to learn from houses only (see below). On this
+split, compactness gives the same hit rate but removes the systematic error by floor area, and ridge with house
+interactions lies in between. As these candidates lie within one standard error of each other, the final choice
+is made on five splits (Section~\ref{sec:choice}). The MAE hardly separates the models (102 to 108 on houses).
 
 \phantomsection\label{sec:housesonly}\textbf{Trained on houses only.}
 Since only 9.2\% of our buildings are houses (1,366 of 14,827), we also trained each model on the houses of the training folds only, with its own $\alpha$, and judged both versions on the same validation houses.
@@ -279,45 +263,33 @@ and precision/recall in one sentence (\texttt{code/04\_models.ipynb}, section 6;
 \owner{Person 4 (5.1), Person 3 (5.2, 5.3), Person 2 (5.4)}{1 page}
 
 \subsection{Choice of the final model}\label{sec:choice}
-In Section~4 several variants lie within one standard error of each other, and a single split into five
-folds also depends on the luck of that split. Before opening the test set, we therefore let the best
-candidates compete on five splits of the 12,710 cross-validation buildings: the folds of Section~3.1 and
-four new splits (seeds 43--46) that follow the same two rules. Every candidate is tuned again in every split.
-The candidates, from simple to complex, are (1) ridge trained on houses only, (2) the same with compactness,
-(3) ridge on all buildings with house interactions and compactness, and (4) gradient boosting as a reference.
-Variants that were clearly behind in Section~4 do not take part; the two baselines run along.
-
-The five splits reuse the same houses, so the 25 fold values are not independent, and their usual standard
-error would be too small. We use the correction of Nadeau and Bengio \cite{nadeau}, in the form for repeated
-cross-validation of Bouckaert and Frank \cite[Section~3.3]{bouckaert}: the standard deviation of the 25 values is multiplied
-by $\sqrt{1/25 + 1/4}$, where $1/4$ is the ratio of validation to training data. The repeats average out the
-luck of one split, but not the limited number of houses, so the standard errors stay large (about 4 to 5 points).
-The rule was fixed before the race: the \emph{leader} has the highest mean over all 25 folds, and a simpler
-candidate wins if it is at most one corrected standard error behind it.
+In Section~4 several variants lie within one standard error of each other, and the result of a single split
+also depends on luck. Before opening the test set, we therefore let four candidates compete on five splits of the
+cross-validation data (the split of Section~3.1 and four new ones with the same rules), each tuned again in every
+split: ridge on houses only, the same with compactness, ridge with house interactions and compactness, and gradient
+boosting. The 25 fold values reuse the same houses and are not independent, so we use the corrected standard error
+of Nadeau and Bengio \cite{nadeau} for repeated cross-validation \cite[Section~3.3]{bouckaert}: the standard
+deviation of the 25 values times $\sqrt{1/25 + 1/4}$, where $1/4$ is the ratio of validation to training data.
+The rule was fixed in advance: the \emph{leader} has the highest mean, and a simpler candidate wins if it is at most
+one corrected standard error behind it.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.8\textwidth]{choice_race.png}
+\includegraphics[width=0.65\textwidth]{choice_race.png}
 \caption{Model race on five splits, judged on houses. Small dots: mean of each split; large dot and bar:
 mean over all 25 folds $\pm$ corrected standard error.}
 \label{fig:race}
 \end{figure}
 
-Ridge on houses only with compactness leads with 60.1\% houses above 450 in the top 20\%, and it is ahead in
-4 of 5 splits (Figure~\ref{fig:race}). Gradient boosting (58.8\%), ridge without compactness (58.5\%) and ridge
-with house interactions (58.1\%) all lie within one corrected standard error. Both baselines are clearly
-behind: the expert rule reaches 44.7\% ($-15.4 \pm 4.6$ points, worse in 24 of 25 folds) and the training
-mean 37.4\%. By our rule, ridge without compactness would win, as it is only $1.6 \pm 1.7$ points behind.
-We still chose ridge \emph{with} compactness. The rule prefers the simpler model because a more complex one
-should only be used if it is clearly better. Here, however, the two models are equally simple in practice:
-compactness is computed from floor area and floors, which the model already uses, so it needs no extra data
-and no extra work, and it has a physical reason (Section~3.3). The lead of 1.6 points may well be chance,
-but since it costs nothing, we take the model with the higher hit rate. Its penalty is the one with
-the highest mean over all 25 folds ($\alpha = 3.16$). We also considered combining the candidates
-with a meta-model (stacking), but did not build one: their errors correlate between 0.94 and 0.99, so the
-models make largely the same mistakes and have little to add to each other. A quick check confirms this:
-a simple average of their predictions does not rank houses better than the final model
-($-0.7 \pm 2.2$ and $-1.2 \pm 1.8$ points).
+Ridge on houses only with compactness leads with 60.1\% and is ahead in 4 of 5 splits (Figure~\ref{fig:race};
+the values differ slightly from Table~\ref{tab:models}, which uses one split only). Gradient boosting (58.8\%),
+ridge without compactness (58.5\%) and ridge with house interactions (58.1\%) lie within one corrected standard
+error; the expert rule is clearly behind (44.7\%, worse in 24 of 25 folds). By our rule, ridge without
+compactness would win ($-1.6 \pm 1.7$ points). We still chose ridge \emph{with} compactness: the rule prefers the
+simpler model because a more complex one should only be used if it is clearly better, but compactness is computed
+from floor area and floors, which the model already uses, so it costs nothing. The lead may well be chance, but at
+no cost we take the model with the higher hit rate, with the penalty that has the highest mean over all 25 folds
+($\alpha = 3.16$).
 
 \subsection{Test result}
 \todo{Evaluated exactly once on the test set; houses first, all buildings beside them (task 26).}
