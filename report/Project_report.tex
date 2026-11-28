@@ -52,8 +52,7 @@
   \item Source: project description, section 1.
 \end{itemize}}
 
-% =====================================================================
-=
+% ======================================================================
 \section{Data}
 \owner{Person 1 (2.1, 2.2), Person 2 (2.3), Person 5 (2.4, 2.5)}{1 page}
 
@@ -65,21 +64,14 @@ boiler \cite{boilers}. Two come from the Federal Statistical Office: the Federal
 of Buildings and Dwellings (GWR) for the canton of Geneva and its code list \cite{gwr}. All files were downloaded on 13 November 2026.
 
 \subsection{Target and cleaning}
-The heating file has one row per building and year. A building's values in
-different years are almost the same, so with several years per building the model
-could see one year in training and copy the answer for another year in the test set.
-We therefore keep one value per building: its latest 3-year average ending in 2023
-or later. We use the 3-year average because the legal threshold of
-450~MJ/m\textsuperscript{2} per year applies to it \cite{ren}, and we start in 2023
-because older averages may describe buildings before renovations or heating changes, while a later start would cost about a third of our houses.
-
+The heating file has one row per building and year. Since a building's values barely change between years, the model could copy the answer from one year to another across training and test data, so we keep one value per building: its latest 3-year average ending in 2023 or later. We use the 3-year average because the legal threshold of 450~MJ/m\textsuperscript{2} per year applies to it \cite{ren}. We start in 2023 because older averages may describe buildings before renovations, while a later start would cost about a third of our houses.
 
 \textbf{Implausible values}: We keep 50--1,500 MJ/m\textsuperscript{2} per year; lower values point to a
 wrong floor area, higher ones to data errors (25 buildings removed).
 
 \textbf{Houses definition}: We define houses as buildings with one or two dwellings in the register, because it is the only source that also covers the undeclared houses our model is meant for. This definition covers 95\% of the target group (21,906 of the 23,123 residential buildings with fewer than 5 heat consumers). As a check, 74\% of our houses are also listed as houses in the heating file.
 
-\textbf{Year effect}: Index values fall over time (same buildings: $-43$; same houses: $-42$), so older targets, 27\% of houses vs.\ 13\% of all buildings, may be up to about 40 too high. Keeping only periods ending in 2025 would cost about 450 of our 1,531 houses, so we keep all periods from 2023 on.
+\textbf{Year effect}: Values fall over time (median $-42$~MJ/m\textsuperscript{2} for the same houses from 2023 to 2026), so the 27\% of house targets ending in 2023 or 2024 may be up to about 40 too high.
 
 Table~\ref{tab:mergeloss} shows what each step removes. The heating checks are explained in Section~2.3.
 
@@ -165,7 +157,7 @@ building the mean index of its construction period $\times$ energy group in the 
 statistical model, and the bar a model has to clear to be worth using.
 \end{itemize}
 
-\subsection{Features and models}
+\subsection{Features and models}\label{sec:models}
 \textbf{Preparation.} Missing numbers of floors (242 buildings) are filled with the median of the training folds.
 Floor area, floors and dwellings are strongly skewed, so we use $\log(1+x)$. The 18 energy-source codes of the
 register are merged into 8 energy groups.
@@ -240,6 +232,7 @@ Ridge without heating and municipality & all & 52.8 $\pm$ 6.1 & 107.2 & 53.4 \\
 \midrule
 Ridge, house interactions         & all & 58.3 $\pm$ 2.7 & 105.5 & 57.1 \\
 \quad + compactness               & all & 59.1 $\pm$ 2.6 & 105.4 & 57.1 \\
+Linear regression                 & houses & 57.9 $\pm$ 2.6 & 108.3 & -- \\
 Ridge                             & houses & 60.4 $\pm$ 2.0 & 107.1 & -- \\
 \quad + compactness               & houses & 60.4 $\pm$ 3.3 & 107.3 & -- \\
 Gradient boosting (Section~3.4)   & all & 61.7 $\pm$ 4.4 & 102.2 & 59.7 \\
@@ -263,48 +256,26 @@ for all three linear models, the differences lie between $-1.7$ and $+1.3$ point
 error. We keep the full set, since the expert rule needs the energy source. Important for the office: the
 ranking does not depend on the heating recorded in the register, which cannot be checked for undeclared houses.
 
-The largest step is to learn from houses only ($+6.0$ points for ridge, Section~\ref{sec:housesonly}). On this split,
+The largest step is to learn from houses only ($+6.0$ points for ridge). On this split,
 compactness gives the same hit rate ($0.0 \pm 1.5$ points), but it removes the systematic error by floor area
 described in Section~3.3. Ridge with house interactions lies in between. As these candidates lie within one
 standard error of each other, the final choice is made on five splits (Section~5.1). The MAE separates the
 models hardly at all (102 to 108 on houses).
+
+\phantomsection\label{sec:housesonly}\textbf{Trained on houses only.}
+Only 9.2\% of our buildings are houses (1,366 of 14,827), so we asked whether a model that learns only from the houses of the training folds ranks them better. Each version gets its own $\alpha$, and both are judged on the same validation houses. For ridge it clearly helps: $+6.0 \pm 2.4$ points, better in 4 of 5 folds; for linear regression the gain is smaller and could be chance ($+3.8 \pm 3.4$ points, 3 of 5 folds). The MAE gets slightly worse, so houses-only models do not predict exact values better, but they order the houses better, which is what the list needs. One caveat: $\alpha$ was chosen on the same folds, so the ridge gain is slightly optimistic. The final choice is made in Section~\ref{sec:choice}.
 
 \subsection{Classification versus regression}
 \todo{Logistic regression 54.5\% vs.\ regression models 53.6--54.5\%; all differences below one SE; confusion matrix
 and precision/recall in one sentence (\texttt{code/04\_models.ipynb}, section 6; \texttt{output/tables/models\_cv\_classification\_vs\_regression.csv}).}
 
 
-\subsection{Trained on houses only versus all buildings}\label{sec:housesonly}
-Only about 9\% of our buildings are houses (1366 houses out of 14827 buildings). The question is: does a model that learns only from houses rank them better? Version A learns from all buildings of the four training folds (about 10165--10169), version B only from their houses (about 936--937). Both are judged on the same validation houses. For ridge, each version gets its own alpha because the best amount of shrinkage depends on how much data the model learns from, so we tune each one separately in cross-validation to compare both at their best setting.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{llrrc}
-\toprule
-Model & Trained on & Top 20\%: above 450 (\%) & MAE & B better in \\
-\midrule
-Linear regression & A: all buildings & 54.0 & 104.8 & \\
-                  & B: houses only   & 57.9 & 108.3 & 3 of 5 folds \\
-Ridge             & A: all buildings & 54.5 & 106.7 & \\
-                  & B: houses only   & 60.4 & 107.1 & 4 of 5 folds \\
-\bottomrule
-\end{tabular}
-\caption{Houses only vs.\ all buildings, judged on houses in cross-validation.}
-\label{tab:housesonly}
-\end{table}
-
-Learning from houses only puts more problem houses on the list: When the model learns only from houses, about 57.9--60 of every 100 contacted owners really are above 450, compared with about 54--54.5 when it learns from all buildings(Table~\ref{tab:housesonly}). The evidence is moderate. For linear regression the gain is small and could be chance: $+3.8$ points on average ($\pm 3.4$ standard error), better in only 3 of 5 folds. For ridge it is more convincing:
-$+6.0$ points ($\pm 2.4$ standard error), better in 4 of 5 folds. In the top 10\% the gap is even larger (ridge 54.4\% vs.\ 43.1\%, linear regression 58.8\% vs.\ 49.2\%), but these numbers are less reliable: each validation fold has about 234 houses, so the top 10\% holds only about 23 of them. The MAE gets slightly worse, so learning from houses only does not predict the exact values better, but it puts the houses in a
-better order, which is what matters for the list. Houses seem to be different enough from
-other buildings to justify their own model, even though it learns from about 11 times fewer
-rows. One caveat: alpha was chosen on the same folds, so the ridge result is slightly too
-optimistic. The final choice is made in Section~5.1.
 
 % =====================================================================
 \section{Final model and test result}
 \owner{Person 4 (5.1), Person 3 (5.2, 5.3), Person 2 (5.4)}{1 page}
 
-\subsection{Choice of the final model}
+\subsection{Choice of the final model}\label{sec:choice}
 In Section~4 several variants lie within one standard error of each other, and a single split into five
 folds also depends on the luck of that split. Before opening the test set, we therefore let the best
 candidates compete on five splits of the 12,710 cross-validation buildings: the folds of Section~3.1 and
