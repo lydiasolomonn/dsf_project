@@ -263,7 +263,10 @@ standard error of each other, the final choice is made on five splits (Section~5
 models hardly at all (102 to 108 on houses).
 
 \phantomsection\label{sec:housesonly}\textbf{Trained on houses only.}
-Only 9.2\% of our buildings are houses (1,366 of 14,827), so we asked whether a model that learns only from the houses of the training folds ranks them better. Each version gets its own $\alpha$, and both are judged on the same validation houses. For ridge it clearly helps: $+6.0 \pm 2.4$ points, better in 4 of 5 folds; for linear regression the gain is smaller and could be chance ($+3.8 \pm 3.4$ points, 3 of 5 folds). The MAE gets slightly worse, so houses-only models do not predict exact values better, but they order the houses better, which is what the list needs. One caveat: $\alpha$ was chosen on the same folds, so the ridge gain is slightly optimistic. The final choice is made in Section~\ref{sec:choice}.
+Since only 9.2\% of our buildings are houses (1,366 of 14,827), we also trained each model on the houses of the training folds only, with its own $\alpha$, and judged both versions on the same validation houses.
+For ridge this clearly helps ($+6.0 \pm 2.4$ points, better in 4 of 5 folds); for linear regression the gain could be chance ($+3.8 \pm 3.4$ points, 3 of 5 folds).
+The MAE gets slightly worse, so these models do not predict exact values better, but they order the houses better, which is what the list needs.
+As $\alpha$ was chosen on the same folds, the ridge gain is slightly optimistic; the final choice follows in Section~\ref{sec:choice}.
 
 \subsection{Classification versus regression}
 \todo{Logistic regression 54.5\% vs.\ regression models 53.6--54.5\%; all differences below one SE; confusion matrix
