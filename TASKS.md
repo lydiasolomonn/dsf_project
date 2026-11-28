@@ -33,16 +33,16 @@ Task list for our group project. It is a guide, not a contract: adjust it as the
 
 | No | Task | Owner | Reviewer | Due | Status | FB |
 | --- | --- | --- | --- | --- | --- | --- |
-| 6 | Clean the heating index file with the rule from task 5: duplicates, implausible values, year 0. Build the target: latest 3-year average from 2023 onwards | Person 1 | Person 3 | 19 Nov | Done, ready for review | 5 |
+| 6 | Clean the heating index file with the rule from task 5: duplicates, implausible values, year 0. Build the target: latest 3-year average from 2023 onwards | Person 1 | Person 3 | 19 Nov | Done | 5 |
 | 7 | Document the merge loss from 21,206 to 16,376: which buildings drop out at which step, and how many of them are houses | Person 1 | Person 2 | 20 Nov | Done | 5 |
 | 8 | Prepare the building register: select the features, turn codes into readable labels, handle missing values | Person 2 | Person 1 | 19 Nov | Done | |
-| 9 | Check heating changes: compare the register's energy source with `AGENT_ENERGETIQUE_1` in the target years, and look at the update date of the heating entry. Decide how to handle buildings whose heating changed after the target period | Person 2 | Person 4 | 20 Nov | Done, for review | 2 |
+| 9 | Check heating changes: compare the register's energy source with `AGENT_ENERGETIQUE_1` in the target years, and look at the update date of the heating entry. Decide how to handle buildings whose heating changed after the target period | Person 2 | Person 4 | 20 Nov | Done | 2 |
 | 10 | Check the year effect: median heating index per year. Decide whether a fixed reference period is needed | Person 1 | Person 4 | 20 Nov | Done | |
-| 11 | Build the groups for the split: boiler file plus twins with the same year, value and floor area | Person 2 | Person 3 | 20 Nov | Done, for review | 1 |
+| 11 | Build the groups for the split: boiler file plus twins with the same year, value and floor area | Person 2 | Person 3 | 20 Nov | Done | 1 |
 | 12 | Merge target and features, check the row count, add a flag for houses (one or two dwellings) as the evaluation group | Person 2 | Person 1 | 21 Nov | Done | 1 |
 | 13 | Define the target group: houses without a value and with status "fewer than 5 heat consumers". Exclude densification zones and new buildings | Person 5 | Person 2 | 20 Nov | Done | |
-| 14 | Compare declared and undeclared houses on the register characteristics, and write what the differences mean for the result | Person 5 | Person 1 | 21 Nov | Done, need review | 1 |
-| 15 | Descriptive analysis: distribution of the target, by building class and construction period | Person 5 | Person 1 | 21 Nov | Done, needs review | |
+| 14 | Compare declared and undeclared houses on the register characteristics, and write what the differences mean for the result | Person 5 | Person 1 | 21 Nov | Done | 1 |
+| 15 | Descriptive analysis: distribution of the target, by building class and construction period | Person 5 | Person 1 | 21 Nov | Done | |
 
 ## Phase 3: Model
 
