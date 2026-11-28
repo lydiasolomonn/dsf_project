@@ -299,15 +299,15 @@ no cost we take the model with the higher hit rate, with the penalty that has th
 feedback point 5).}
 
 \subsection{Error analysis}
-Where does the model go wrong? We look at its cross-validation predictions, where each
-house is predicted by a model that never saw it, and ask three questions.
+We look at the cross-validation predictions of the final model on the split of Section~3.1, where each house is predicted by a model that never saw it.
 
-\textbf{How far off are the predictions?} The model plays it safe: its predictions spread only about half as much as the true values (standard deviation 72 vs.\ 152). A house with a true index up to 250 is predicted on average 171.6 too high, and a house above 700 on average 324.9 too low. Near the threshold the errors are much smaller. This is why the average error is large (MAE 107.1 MJ/m\textsuperscript{2} per year). For the office, this has two consequences. First, the predicted index of a single house is not reliable, especially for very good or very bad houses. Second, the ranking still works, because a house with a high true value usually still gets a higher prediction than a house with a low true value. The model is poor at saying \emph{how high} a value is, but good enough at saying \emph{which house comes first}, and the list only needs the second.
+\textbf{Poor at the level, good at the order.} The predictions spread only about half as much as the true values (standard deviation 80 vs.\ 152 MJ/m$^2$): houses with a true index up to 250 are predicted on average 168 too high, houses above 700 on average 314 too low, while near the threshold (350--550) the errors are much smaller. The predicted index of a single house is therefore not reliable (MAE 107 MJ/m$^2$), but a house with a high true value usually still gets a higher prediction than one with a low value, and the list only needs this order.
 
-\textbf{Which houses end up on the list?} The office would contact the 20\% of houses with the highest predictions (235 of 1,171 houses). A house on this list is a \emph{hit} if it is really above 450, and a \emph{false alarm} if not: 142 are hits and 93 are false alarms. Two features dominate the list. Oil-heated houses make up only a third of all houses (32.5\%), but 70.4\% of the hits and 79.6\% of the false alarms. Houses built
-between 1946 and 1980 make up 65.5\% of the hits and 75.3\% of the false alarms. The problem houses that the list misses look different: 68.0\% heat with gas, and about a fifth (20.8\%) were built before 1919. Their median prediction is 430, just below the threshold of 450, so the model sees them as ordinary houses. Many false alarms are close calls: 59 of the 93 have a true value between 400 and 450.
+\textbf{Which houses are on the list?} The office would contact the 235 houses (20\% of 1,171) with the highest predictions; 142 of them are problem houses (hits). The list is dominated by oil heating and age: oil-heated houses are a third of all houses, but make up 70\% of the hits and 74\% of the 93 houses on the list
+that are below 450. Of these 93, 56 lie
+between 400 and 450, close to the threshold. The problem houses the list misses mostly heat with gas (67\%) and were often built before 1919 (21\%); their median prediction is 434, just below the cut, against a median true value of 549.
 
-\textbf{Why are some errors so large?} The biggest errors come from information the register does not have. Some small houses have extremely high values, possibly because of a wrong floor area in the heating file. Some old houses have very low values, probably because they were renovated. The register records neither, so no model built on it can predict these houses well.
+\textbf{Limits of the register.} The largest errors are single houses with extreme values (e.g.\ a true index of 1,499 predicted as 416); whether they were renovated or have a wrong floor area, the register does not show, so a model built on it can not predict them.
 
 % =====================================================================
 \section{Limitations and conclusion}
