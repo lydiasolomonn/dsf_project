@@ -67,7 +67,7 @@ wrong floor area, higher ones to data errors (25 buildings removed).
 
 \textbf{Year effect}: Values fall over time (median $-42$~MJ/m\textsuperscript{2} for the same houses from 2023 to 2026), so the 27\% of house targets ending in 2023 or 2024 may be up to about 40 too high.
 
-Table~\ref{tab:mergeloss} shows what each step removes. The heating checks are explained in Section~2.3.
+Table~\ref{tab:mergeloss} shows what each step removes. The heating checks are explained in Section~\ref{sec:features}.
 
 \begin{table}[ht]
 \centering\small
@@ -88,7 +88,7 @@ Same energy source today (final data)       & 14,827 & 1,366 \\
 \end{table}
 
 
-\subsection{Features}
+\subsection{Features}\label{sec:features}
 Features come only from the building register, the one source that also covers
 undeclared houses: construction period, building class, energy group, heating system,
 footprint area, floors, dwellings and municipality. A missing category becomes ``unknown'' and missing numbers are handled inside the pipeline (Section~\ref{sec:models}). The heated
@@ -100,39 +100,20 @@ three target years, and buildings that use a different energy source today than 
 their target years (Table~\ref{tab:mergeloss}).
 
 
-\subsection{Descriptive analysis}
-In the cross-validation data, 29\% of all buildings and 38\% of the 1,171 houses lie above 450, so 38\% is the hit rate of a random list. Apartment buildings make up 9,416 of the 12,710 buildings, while houses are only 1,171. If we scored models on all buildings, apartment buildings would dominate the score; since the office needs a ranking of houses, we score every model on houses only.
-Among houses, age and heating matter most: about 48\% of the houses built before 1981 lie above 450, against 18.5\% of those built after 2000. 84\% of the houses use oil or gas, and within those groups 45.3\% of oil-heated and 41.2\% of gas-heated houses are above the 450 limit. Compared with the overall 38\% and with heat-pump houses (19\%), oil- and gas-heated houses are more often problem houses, so heating type is an important feature for predicting which houses are above 450.
-The expert rule, our simple baseline, applies these two patterns, age and heating. This simple rule finds 45\% problem houses in its top 20\%, which is better than random choice (38\%).
+\subsection{Descriptive analysis and target group}
+In the cross-validation data, 29\% of all buildings and 38\% of the 1,171 houses lie above 450, so 38\% is
+the hit rate of a random list of houses. Apartment buildings make up 9,416 of the 12,710 buildings, so scores
+over all buildings would mostly reflect them; as the office needs a ranking of houses, we score every model on
+houses. Among houses, age and heating separate problem houses best: about 48\% of the houses built before 1981
+lie above 450, against 18.5\% of those built after 2000, and 45\% of oil-heated and 41\% of gas-heated houses,
+against 19\% of heat-pump houses. The expert rule combines exactly these two features.
 
-
-
-
-
-\subsection{Declared versus undeclared houses}
-The model learns from declared houses but is meant for undeclared ones. We define this target group with the declaration status file: of the 23,123 residential buildings with fewer than five heat consumers, 22,439 have no value, 22,098 are in the register, 22,083 still exist and 21,377 are houses with one or two dwellings. These 21,377 houses are the ones the office would rank. Table~\ref{tab:declared} compares them with the 1,171 declared houses.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{lrr}
-\toprule
-Share of houses (\%) & Declared & Undeclared \\
-\midrule
-Built before 1946 & 26.5 & 22.8 \\
-Built after 2000  & 21.2 & 21.1 \\
-Gas               & 51.2 & 41.3 \\
-Heat pump         &  2.6 &  7.1 \\
-Electric          &  1.2 &  4.8 \\
-One dwelling      & 71.6 & 93.9 \\
-City of Geneva    &  9.6 &  1.9 \\
-Median footprint area (m\textsuperscript{2}) & 103 & 99 \\
-\bottomrule
-\end{tabular}
-\caption{Declared houses (cross-validation data, 1,171) and undeclared houses of the target group (21,377) (\texttt{output/tables/describe\_declared\_vs\_undeclared.csv}).}
-\label{tab:declared}
-\end{table}
-
-Age and size, the strongest drivers of the index, are almost the same in both groups, so the model has learned from houses like most of the undeclared ones. The heating differs: undeclared houses use heat pumps and electric heating about three times as often (12\% vs.\ 4\%), and the model has seen only about 45 such houses in training, so its predictions for them are less reliable. As these houses usually have a low index, the share above 450 in the target group is probably lower than the 38\% in our data, and our hit rates may be somewhat optimistic for the office's list.
+The model is meant for the 21,377 undeclared houses with one or two dwellings: small residential buildings
+without a value that are in the register and still exist. Compared with our 1,171 declared houses, they are
+similar in age (built before 1946: 23\% vs.\ 27\%) and footprint (median 99 vs.\ 103~m\textsuperscript{2}),
+but use heat pumps and electric heating about three times as often (12\% vs.\ 4\%), types the model has seen
+only about 45 times. They are also more often single-family houses (94\% vs.\ 72\%), which matters little, as
+houses with one and two dwellings have similar indices. Section~\ref{sec:limits} discusses what this means for our results.
 
 % =====================================================================
 \section{Method}
@@ -303,7 +284,17 @@ no cost we take the model with the higher hit rate, with the penalty that has th
 ($\alpha = 3.16$).
 
 \subsection{Test result}
-\todo{Evaluated exactly once on the test set; houses first, all buildings beside them (task 26).}
+The final model was trained once on the 1,171 houses of the cross-validation data and evaluated once on
+the 195 test houses; nothing was changed afterwards. The model ranks the test houses by their predicted
+index, and the office would contact the top 20\%, 39 houses. Of these 39, 24 are really above
+450~MJ/m\textsuperscript{2} (61.5\%). A random choice of 39 houses would contain on average 35.9\% problem
+houses, about 14. This matches the cross-validation (60.1\%), so the model works on houses it has never
+seen. Against the expert rule, the test set is not decisive: the rule reaches 59.0\% (23 houses), so the
+model is one house ahead in the top 20\% and one house behind in the top 10\% (55.0\% vs.\ 60.0\%). With
+39 houses on the list, the standard error of a hit rate near 60\% is about 8 points, and the rule did
+unusually well on these houses (59.0\% vs.\ 44.7\% in cross-validation). The more reliable comparison is
+therefore the cross-validation over 25 folds, where the model is ahead by $15.4 \pm 4.6$ points and better
+in 24 of 25 folds. The MAE on the test houses is 105.2 (expert rule: 109.7).
 
 \subsection{Hit-rate curve and list length}
 \todo{Hit rate on test houses for several list lengths, with the number of owners each length means (task 27,
@@ -321,7 +312,7 @@ between 400 and 450, close to the threshold. The problem houses the list misses 
 \textbf{Limits of the register.} The largest errors are single houses with extreme values (e.g.\ a true index of 1,499 predicted as 416); whether they were renovated or have a wrong floor area, the register does not show, so a model built on it can not predict them.
 
 % =====================================================================
-\section{Limitations and conclusion}
+\section{Limitations and conclusion}\label{sec:limits}
 Five limitations apply. First, the model learns from houses that declare and is applied to houses that do
 not. Most of our declared houses (1,036 of 1,171) have a different declaration status than the target group,
 and the undeclared houses use heat pumps and electric heating more often (12\% vs.\ 4\%), partly because our
