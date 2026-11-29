@@ -18,7 +18,7 @@
 
 % =====================================================================
 \section{Problem and decision}
-In the canton of Geneva, building owners declare how much energy their building uses for heating, and the canton converts this into the heating energy index (IDC, in MJ/m\textsuperscript{2} per year). If the 3-year average lies above 450, the owner must have an energy audit and take improvement measures \cite{ren}. For villas and small residential buildings, the declaration is still voluntary, and the energy office (OCEN) is preparing to include them \cite{villas}. Therefore, it has no index for about 22,000 small residential buildings, most of them houses. With limited staff, it wants to know in advance which of these owners are likely above 450, so that it can contact them first with information and advice.
+In the canton of Geneva, building owners declare how much energy their building uses for heating, and the canton converts this into the heating energy index (IDC, in MJ/m\textsuperscript{2} per year). If the 3-year average lies above 450, the owner must have an energy audit carried out and take improvement measures [1]. For villas and small residential buildings, the declaration is still voluntary, and the energy office (OCEN) is preparing to include them \cite{villas}. Therefore, it has no index for about 22,000 small residential buildings, most of them houses. With limited staff, it wants to know in advance which of these owners are likely above 450, so that it can contact them first with information and advice.
 
 We support this decision with a ranking. For each undeclared house we predict its 3-year average index from the federal building register, the only source that covers every house before it declares (construction period, energy source, size, dwellings, municipality). The model learns from buildings that have already declared. The office would contact the owners at the top of the ranking; we judge the models by the share of houses really above 450 among the top 20\% (Section~\ref{sec:measure}).
 
@@ -121,16 +121,11 @@ with small combinations pulled towards the overall mean, $(n \cdot \text{mean of
 \text{overall mean}) / (n + m)$ with $m = 20$. Unlike the baseline, the rule is here one feature among others.
 
 \textbf{Models and feature sets.} Linear regression, ridge and lasso are fitted on the register features
-(floor area, floors and dwellings as $\log(1+x)$; missing floors filled with the median of the training folds), with and without the expert-rule column. We also leave out the
+(footprint, floors and dwellings as $\log(1+x)$; missing floors filled with the median of the training folds), with and without the expert-rule column. We also leave out the
 heating information, the municipality, or both, because the register shows today's heating while the target comes
 from earlier years. Every model learns either from all buildings or from the houses of the training folds only.
 
-\textbf{Two extra features for houses.} The cross-validation errors showed one systematic error that changes the
-list: small houses are predicted too high and medium-sized ones too low. \emph{Compactness} addresses this. The
-register's floor area is the footprint, and heat loss per m\textsuperscript{2} grows with the outer surface per
-m\textsuperscript{2}: about $2/\text{floors}$ for roof and floor slab plus a term in $1/\sqrt{\text{footprint}}$
-for the walls. We add these two columns; they need no extra data. \emph{House interactions} let ridge learn from
-all buildings plus a separate deviation for houses, which the penalty pulls towards zero unless the data support it.
+\textbf{Two extra features for houses.} The cross-validation errors showed that small houses are predicted too high and medium-sized ones too low, which changes the list. A house loses heat through its outer surface, so more surface per m$^2$ of floor means a higher index. Since the register gives the footprint, not the total floor area, this is about 2/floors (roof and floor) plus a multiple of $1/\sqrt{\text{footprint}}$ (walls). These compactness columns need no extra data. House interactions train ridge on all buildings but give houses their own copy of each main feature, which the penalty shrinks unless the data support it.
 
 \subsection{Logistic regression and gradient boosting}
 The office's question is a yes/no question for each house, so we also predict
@@ -194,7 +189,7 @@ with its own $\alpha$, raises ridge to 60.4\% ($+6.0 \pm 2.4$ points, better in 
 regression $+3.8 \pm 3.4$). The MAE gets slightly worse, so these models do not predict values better, but
 they order the houses better, which is what the list needs.
 
-On top of this, compactness keeps the hit rate and removes the systematic error by floor area
+On top of this, compactness keeps the hit rate and removes the systematic error by footprint
 (Section~\ref{sec:models}); ridge with house interactions and gradient boosting reach similar values. As
 these candidates lie within one standard error of each other, and $\alpha$ was chosen on the same folds, the
 final choice is made on five splits (Section~\ref{sec:choice}).
@@ -227,7 +222,7 @@ ridge without compactness (58.5\%) and ridge with house interactions (58.1\%) li
 error; the expert rule is clearly behind (44.7\%, worse in 24 of 25 folds). By our rule, ridge without
 compactness would win ($-1.6 \pm 1.7$ points). We still chose ridge \emph{with} compactness: the rule prefers the
 simpler model because a more complex one should only be used if it is clearly better, but compactness is computed
-from floor area and floors, which the model already uses, so it costs nothing. The lead may well be chance, but at
+from footprint and floors, which the model already uses, so it costs nothing. The lead may well be chance, but at
 no cost we take the model with the higher hit rate, with the penalty that has the highest mean over all 25 folds
 ($\alpha = 3.16$).
 
@@ -265,7 +260,7 @@ We look at the cross-validation predictions of the final model on the split of S
 that are below 450. Of these 93, 56 lie
 between 400 and 450, close to the threshold. The problem houses the list misses mostly heat with gas (67\%) and were often built before 1919 (21\%); their median prediction is 434, just below the cut, against a median true value of 549.
 
-\textbf{Limits of the register.} The largest errors are single houses with extreme values (e.g.\ a true index of 1,499 predicted as 416); whether they were renovated or have a wrong floor area, the register does not show, so a model built on it cannot predict them.
+\textbf{Limits of the register.} The largest errors are single houses with extreme values (e.g.\ a true index of 1,499 predicted as 416); whether they were renovated or have a wrong heated floor area, the register does not show, so a model built on it cannot predict them.
 
 % =====================================================================
 \section{Limitations and conclusion}\label{sec:limits}
@@ -321,7 +316,7 @@ and DeepL for grammar checking. Claude helped us with the following parts:
   \item \textbf{Code:} first drafts of functions and notebooks, which we then adapted, ran on our data and
   checked: the scoring functions (tested on a small example counted by hand), the split and cross-validation
   folds, the baselines, the preprocessing pipeline with the expert-rule encoder, the model comparison and the
-  repeated cross-validation for the final choice. Help with setting up Python.
+  repeated cross-validation for the final choice. Help with setting up Python and with making our plots easier to read.
   \item \textbf{Text:} suggestions for wording and structure in the project description, the documented
   decisions in the README and this report.
   \item \textbf{Checks:} reviewing our code and results for errors and plausibility, e.g.\ whether the
