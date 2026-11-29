@@ -1,19 +1,3 @@
-% =====================================================================
-% Report skeleton (task 28) -- Group 7
-% Predicting the Heating Energy Index of Geneva Buildings
-%
-% HOW TO USE
-% - Every section shows its OWNER (blue) and a PAGE BUDGET. Total: 3 to 6 pages.
-% - Write only in your own sections, so we avoid merge conflicts.
-% - The grey "TODO" lists say what goes in, and where to find it in the repo.
-%   Delete each TODO list when your section is written.
-% - Figures: save them as PNG in output/figures/ and include them with (this file is in report/)
-%   \includegraphics[width=0.8\textwidth]{<name>.png}   (path set by \graphicspath)
-% - Numbers: copy them from output/tables/ (never type them from memory),
-%   so that report, slides and code agree (task 34).
-% - Report houses first, all buildings next to them (feedback point 1).
-% - The test set appears ONLY in section 5.3 (task 26).
-% =====================================================================
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage[utf8]{inputenc}
@@ -23,14 +7,7 @@
 % Figures: works locally (compiled inside report/) and on Overleaf (compiled from repo root)
 \graphicspath{{../output/figures/}{output/figures/}}
 \usepackage{booktabs}
-\usepackage{xcolor}
 \usepackage{hyperref}
-
-
-% --- helpers for the skeleton phase (remove before submission) -------
-\newcommand{\owner}[2]{\noindent\textcolor{blue}{\textbf{Owner: #1} \quad Budget: #2}\par\medskip}
-\newcommand{\todo}[1]{\noindent\textcolor{gray}{\small\textbf{TODO:} #1}\par\medskip}
-% ---------------------------------------------------------------------
 
 \title{Predicting the Heating Energy Index of Geneva Buildings}
 \author{Group 7: Jenny Braunstorfer, Anastasija Stirbanovic, Lydia Kristina Solomon,\\ Kangyue Wang, Elisa Stepanski}
@@ -43,7 +20,7 @@
 \section{Problem and decision}
 In the canton of Geneva, building owners declare how much energy their building uses for heating, and the canton converts this into the heating energy index (IDC, in MJ/m\textsuperscript{2} per year). If the 3-year average lies above 450, the owner must have an energy audit and take improvement measures \cite{ren}. For villas and small residential buildings, the declaration is still voluntary, and the energy office (OCEN) is preparing to include them \cite{villas}. Therefore, it has no index for about 22,000 small residential buildings, most of them houses. With limited staff, it wants to know in advance which of these owners are likely above 450, so that it can contact them first with information and advice.
 
-We support this decision with a ranking. For each undeclared house we predict its 3-year average index from the federal building register, the only source that covers every house before it declares (construction period, energy source, size, dwellings, municipality). The model learns from buildings that have already declared. The office would contact the owners at the top of the ranking; we judge the models by the share of houses really above 450 among the top 20\% (Section~3.2).
+We support this decision with a ranking. For each undeclared house we predict its 3-year average index from the federal building register, the only source that covers every house before it declares (construction period, energy source, size, dwellings, municipality). The model learns from buildings that have already declared. The office would contact the owners at the top of the ranking; we judge the models by the share of houses really above 450 among the top 20\% (Section~\ref{sec:measure}).
 
 
 % ======================================================================
@@ -99,7 +76,7 @@ three target years, and buildings that use a different energy source today than 
 their target years (Table~\ref{tab:mergeloss}).
 
 
-\subsection{Descriptive analysis and target group}
+\subsection{Descriptive analysis and target group}\label{sec:target}
 In the cross-validation data, 29\% of all buildings and 38\% of the 1,171 houses lie above 450, so 38\% is
 the hit rate of a random list of houses. Apartment buildings make up 9,416 of the 12,710 buildings, so scores
 over all buildings would mostly reflect them; as the office needs a ranking of houses, we score every model on
@@ -117,16 +94,16 @@ houses with one and two dwellings have similar indices. Section~\ref{sec:limits}
 % =====================================================================
 \section{Method}
 
-\subsection{Split and cross-validation}
+\subsection{Split and cross-validation}\label{sec:split}
 We split the 14,827 buildings once, with a fixed seed: 2,117 buildings (195 houses) form the test set, which
-stayed locked until Section~5, and the remaining 12,710 (1,171 houses) form five cross-validation folds. Two
+stayed locked until Section~\ref{sec:final}, and the remaining 12,710 (1,171 houses) form five cross-validation folds. Two
 rules shaped the split. First, buildings that share a heating installation often have the same declared
 value, so a model could ``predict'' one by copying the other. We therefore grouped buildings on the same
 boiler and ``twins'' with the same reference year, value and heated floor area: 3,089 buildings (21\%) share
 a group, and every group lies entirely in one fold or in the test set. Second, every part contains the same
 share of houses (9.2\%, about 234 per fold), so that each fold holds enough houses to judge the models on.
 
-\subsection{Selection measure and baselines}
+\subsection{Selection measure and baselines}\label{sec:measure}
 The office needs to know whom to contact first, so we judge models by the list they produce. In each
 validation fold we rank the houses by their prediction and count the share of the top 20\% that is really
 above 450~MJ/m\textsuperscript{2}: the \emph{hit rate}. We report its mean over the folds with its standard
@@ -223,12 +200,12 @@ these candidates lie within one standard error of each other, and $\alpha$ was c
 final choice is made on five splits (Section~\ref{sec:choice}).
 
 % =====================================================================
-\section{Final model and test result}
+\section{Final model and test result}\label{sec:final}
 
 \subsection{Choice of the final model}\label{sec:choice}
 In Section~\ref{sec:cv} several variants lie within one standard error of each other, and the result of a single split
 also depends on luck. Before opening the test set, we therefore let four candidates compete on five splits of the
-cross-validation data (the split of Section~3.1 and four new ones with the same rules), each tuned again in every
+cross-validation data (the split of Section~\ref{sec:split} and four new ones with the same rules), each tuned again in every
 split: ridge on houses only, the same with compactness, ridge with house interactions and compactness, and gradient
 boosting. The 25 fold values reuse the same houses and are not independent, so we use the corrected standard error
 of Nadeau and Bengio \cite{nadeau} for repeated cross-validation \cite[Section~3.3]{bouckaert}: the standard
@@ -269,25 +246,26 @@ in 24 of 25 folds. The MAE on the test houses is 105.2 (expert rule: 109.7).
 
 
 \subsection{Hit-rate curve and list length}
-The right length of the list depends on how many owners the office can contact, which we do not know. Figure~2 therefore shows the hit rate on the test houses for every list length. The model is above random choice at every length; up to about a quarter of the ranking it is close to the expert rule. Between about 25\% and 60\% it is clearly ahead. Applied to the 21,377 undeclared houses of Section~2.4, a list of 10\% means about 2,140 owners, a list of 20\% about 4,280.
+The right length of the list depends on how many owners the office can contact, which we do not know. Figure~\ref{fig:curve} therefore shows the hit rate on the test houses for every list length. The model is above random choice at every length; up to about a quarter of the ranking it is close to the expert rule. Between about 25\% and 60\% it is ahead. Applied to the 21,377 undeclared houses of Section~\ref{sec:target}, a list of 10\% means about 2,138 owners, a list of 20\% about 4,275.
 
-\begin{figure}[h]
+\begin{figure}[ht]
   \centering
-  \includegraphics[width=0.75\textwidth]{../output/figures/evaluation_hit_rate_curve.png}
+  \includegraphics[width=0.75\textwidth]{evaluation_hit_rate_curve.png}
   \caption{Hit rate by list length on the 195 test houses, with the expert rule, random
   choice and a perfect model as references. Upper axis: owners in the target group.}
+  \label{fig:curve}
 \end{figure}
 
 \subsection{Error analysis}
-We look at the cross-validation predictions of the final model on the split of Section~3.1, where each house is predicted by a model that never saw it.
+We look at the cross-validation predictions of the final model on the split of Section~\ref{sec:split}, where each house is predicted by a model that never saw it.
 
-\textbf{Poor at the level, good at the order.} The predictions spread only about half as much as the true values (standard deviation 80 vs.\ 152 MJ/m$^2$): houses with a true index up to 250 are predicted on average 168 too high, houses above 700 on average 314 too low, while near the threshold (350--550) the errors are much smaller. The predicted index of a single house is therefore not reliable (MAE 107 MJ/m$^2$), but a house with a high true value usually still gets a higher prediction than one with a low value, and the list only needs this order.
+\textbf{Poor at the level, good at the order.} The predictions spread only about half as much as the true values (standard deviation 80 vs.\ 152 MJ/m\textsuperscript{2}): houses with a true index up to 250 are predicted on average 168 too high, houses above 700 on average 314 too low, while near the threshold (350--550) the errors are much smaller. The predicted index of a single house is therefore not reliable (MAE 107 MJ/m\textsuperscript{2}), but a house with a high true value usually still gets a higher prediction than one with a low value, and the list only needs this order.
 
 \textbf{Which houses are on the list?} The office would contact the 235 houses (20\% of 1,171) with the highest predictions; 142 of them are problem houses (hits). The list is dominated by oil heating and age: oil-heated houses are a third of all houses, but make up 70\% of the hits and 74\% of the 93 houses on the list
 that are below 450. Of these 93, 56 lie
 between 400 and 450, close to the threshold. The problem houses the list misses mostly heat with gas (67\%) and were often built before 1919 (21\%); their median prediction is 434, just below the cut, against a median true value of 549.
 
-\textbf{Limits of the register.} The largest errors are single houses with extreme values (e.g.\ a true index of 1,499 predicted as 416); whether they were renovated or have a wrong floor area, the register does not show, so a model built on it can not predict them.
+\textbf{Limits of the register.} The largest errors are single houses with extreme values (e.g.\ a true index of 1,499 predicted as 416); whether they were renovated or have a wrong floor area, the register does not show, so a model built on it cannot predict them.
 
 % =====================================================================
 \section{Limitations and conclusion}\label{sec:limits}
