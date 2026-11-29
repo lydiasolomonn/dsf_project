@@ -86,3 +86,32 @@ A measure closer to the decision would be, for example, the share of houses abov
 - Why the top 10% and 20%? How many owners can the office contact?
 
 Does this make sense to you?
+
+
+## Answers to the feedback (Group 7)
+
+**1. Judge the model on the buildings it is meant for**
+
+- **Model choice and reporting on houses.** Every model is trained on the training folds (all buildings, or houses only), but we choose between models and report results by the score on the *houses* in the validation folds. Results for all buildings are shown next to them. Training on houses only turned out to rank houses better than training on all buildings (60.4% vs. 54.5% for ridge, better in 4 of 5 folds), so our final model is ridge trained on houses only.
+- **Houses in every part.** We split with `StratifiedGroupKFold`: boiler groups and "twins" (same year, value and floor area) stay together, and every part has the same share of houses (9.2%, about 234 houses per fold, 195 in the test set).
+- **Cross-validation instead of one validation set.** The test set (2,117 buildings, 195 houses) was locked away first and used only once at the end. The remaining 12,710 buildings are split into 5 grouped folds. For the final choice we repeated the cross-validation on 5 different splits (25 folds) with a corrected standard error, because one split alone can pick a winner by chance.
+- **Declared vs. undeclared houses.** We defined the target group as the 21,377 undeclared houses with one or two dwellings and compared them with the 1,171 declared houses. They are similar in age and size, the main drivers of the index, but use heat pumps and electric heating about three times as often (12% vs. 4%). The model has seen few such houses, so its predictions for them are less reliable, and the share above 450 among undeclared houses is probably lower than in our data. We report this as a limitation.
+
+**2. Dates of the features**
+
+The register's update dates did not help: almost all heating entries were updated in 2024 or 2025, which looks like a bulk update. Instead we compared the energy source directly. We dropped buildings whose energy source changed within their three target years (697 buildings, 65 houses) and buildings whose energy source today differs from the one in their target years (928 buildings, 100 houses). We also checked how much the ranking depends on the heating information: leaving it out changes the hit rate by only −1.7 to +1.3 points, within one standard error.
+
+**3. Error measure for model selection**
+
+Before comparing any models we fixed our selection measure: the share of houses really above 450 among the top 20% of the model's ranking (the hit rate), computed on the validation houses. It matches the office's decision: whom to contact first. Random choice gives about 38%. We also report the top 10% and the MAE in MJ/m² per year as an easy-to-understand number. We tried the classification approach too (logistic regression on "above 450 or not"): it ranks houses as well as the regressions (54.5% vs. 53.6–54.5%), but not better.
+
+**4. Can the models beat the expert rule?**
+
+Yes. The models represent the combination of construction period and energy source with one target-encoded column: the mean index of that combination in the training folds, with small combinations pulled towards the overall mean. In cross-validation, the expert rule alone reaches 45.1%, the models trained on all buildings about 54%, and the final model about 60%. Over the 25 folds the final model is 15.4 ± 4.6 points better than the expert rule, better in 24 of 25 folds. On the small test set the two are close (61.5% vs. 59.0%, one house of difference), which is within chance.
+
+**5. Smaller points**
+
+- **Merge loss:** with our final rules, 21,206 buildings in the heating file become 14,827 buildings (1,366 houses). The largest step is keeping only 3-year averages ending in 2023 or later (−4,619 buildings, of which 2,347 houses); the heating checks remove 697 + 928 more (65 + 100 houses). The full table is in `output/tables/preprocess_merge_loss.csv`.
+- **Implausible values:** fixed before looking at the test set: we keep 50–1,500 MJ/m² per year. Lower values point to a wrong floor area, higher ones to data errors (25 buildings removed).
+- **Why top 10% and 20%:** they are realistic list lengths for an office with limited staff. In the target group of 21,377 houses, the top 10% means about 2,138 owners and the top 20% about 4,275 owners. Since we don't know the office's exact capacity, we also show a hit-rate curve for every list length, so the office can pick its own.
+
