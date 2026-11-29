@@ -34,7 +34,7 @@
 
 \title{Predicting the Heating Energy Index of Geneva Buildings}
 \author{Group 7: Jenny Braunstorfer, Anastasija Stirbanovic, Lydia Kristina Solomon,\\ Kangyue Wang, Elisa Stepanski}
-\date{[submission date], Fundamentals of Data Science, University of St.\ Gallen}
+\date{30.11.2026, Fundamentals of Data Science, University of St.\ Gallen}
 
 \begin{document}
 \maketitle
@@ -48,7 +48,6 @@ We support this decision with a ranking. For each undeclared house we predict it
 
 % ======================================================================
 \section{Data}
-\owner{Person 1 (2.1, 2.2), Person 2 (2.3), Person 5 (2.4, 2.5)}{1 page}
 
 \subsection{Sources}
 There are five public files, all linked by the federal building number (EGID). Three come
@@ -117,46 +116,26 @@ houses with one and two dwellings have similar indices. Section~\ref{sec:limits}
 
 % =====================================================================
 \section{Method}
-\owner{Person 3 (3.1, 3.2), Person 4 (3.3), Person 5 (3.4)}{1 page}
 
 \subsection{Split and cross-validation}
-We split the 14,827 buildings once, with a fixed random seed, and all models use this split.
-First, about one seventh of the data (2,117 buildings, 195 of them houses) was set aside as the
-test set. It stayed locked until the final evaluation in Section~5 and played no part in choosing
-features, models or tuning parameters. The remaining 12,710 buildings (1,171 houses) were split
-into five folds of about 2,540 buildings each. In every round of cross-validation, a model is
-trained on four folds and judged on the fifth. Two rules shaped the split, both applied with scikit-learn's \texttt{StratifiedGroupKFold}.
-\begin{enumerate}
-    \item Buildings that share a heating installation get the same declared value. If one of them were
-in training and the other in validation, the model could “predict” a building by copying its
-twin, and the scores would be too optimistic. We therefore linked buildings on the same
-boiler (boiler file) and “twins” with the same reference year, value and heated floor area
-into groups: 3,089 buildings (21\%) share a group with at least one other building, the
-largest group has 20. Every group lies entirely in one fold or in the test set.
-    \item  Second, houses are only 9.2\% of the data
-but are the group the office cares about, so every fold and the test set contain the same share of
-houses (9.2\%), about 234 per fold. The share of houses above 450~MJ/m\textsuperscript{2} was not
-balanced on purpose and varies between 35.9\% and 39.6\% across the parts.
-\end{enumerate}
+We split the 14,827 buildings once, with a fixed seed: 2,117 buildings (195 houses) form the test set, which
+stayed locked until Section~5, and the remaining 12,710 (1,171 houses) form five cross-validation folds. Two
+rules shaped the split. First, buildings that share a heating installation often have the same declared
+value, so a model could ``predict'' one by copying the other. We therefore grouped buildings on the same
+boiler and ``twins'' with the same reference year, value and heated floor area: 3,089 buildings (21\%) share
+a group, and every group lies entirely in one fold or in the test set. Second, every part contains the same
+share of houses (9.2\%, about 234 per fold), so that each fold holds enough houses to judge the models on.
 
 \subsection{Selection measure and baselines}
-
-\begin{itemize}
-  \item Selection measure: The office needs to know whose owners to contact first, so we judge models by the list they
-produce. In each validation fold we rank the houses by their prediction, take the top 20\%, and
-count the share that is really above 450~MJ/m\textsuperscript{2}: the \emph{hit rate}. We report
-its mean over the five folds with its standard error (SE), houses first and all buildings next to
-them; the same measure also chooses the penalty of ridge, lasso and logistic regression. With
-about 47 houses in each top 20\%, one house moves the hit rate by about two points, so differences
-smaller than one SE count as chance. As extras we report the hit rate in the top 10\% and the mean
-absolute error (MAE) in MJ/m\textsuperscript{2}.
-  \item Baselines: every model must beat two baselines, fitted on the training folds like the models.
-The \emph{training mean} gives every building the same value, so its list is random: its hit rate is
-about the share of houses above 450 (38.0\% in cross-validation). The \emph{expert rule} gives each
-building the mean index of its construction period $\times$ energy group in the training folds
-(an unseen combination gets the overall mean). This is what an energy expert could do without a
-statistical model, and the bar a model has to clear to be worth using.
-\end{itemize}
+The office needs to know whom to contact first, so we judge models by the list they produce. In each
+validation fold we rank the houses by their prediction and count the share of the top 20\% that is really
+above 450~MJ/m\textsuperscript{2}: the \emph{hit rate}. We report its mean over the folds with its standard
+error (SE); the same measure chooses every tuning parameter. With about 47 houses in each top 20\%, one house
+moves the hit rate by about two points, so differences smaller than one SE count as chance. We also report
+the top 10\% and the mean absolute error (MAE). Every model must beat two baselines fitted on the training
+folds: the \emph{training mean}, which gives every house the same value and so a random list, and the
+\emph{expert rule}, which gives each building the mean index of its construction period $\times$ energy
+group, what an energy expert could do without a statistical model.
 
 \subsection{Features and models}\label{sec:models}
 \textbf{The expert rule as one feature.} Instead of about 100 dummies for construction period $\times$ energy group,
@@ -176,26 +155,19 @@ m\textsuperscript{2}: about $2/\text{floors}$ for roof and floor slab plus a ter
 for the walls. We add these two columns; they need no extra data. \emph{House interactions} let ridge learn from
 all buildings plus a separate deviation for houses, which the penalty pulls towards zero unless the data support it.
 
-\subsection{Classification variant}
-The office's decision is a yes/no question for each house, so we also predicted directly whether a house lies above 450. Logistic regression learns from the label ``above 450 or not'' (38\% of houses are positive, balanced enough to need no class weights) and ranks houses by the predicted probability. It uses the same pipeline, folds, features and selection measure as the regressions; the label is created inside the pipeline, so the expert-rule column still learns from the index. The penalty $C$ was chosen by cross-validation like $\alpha$ ($C = 10$). At a cut-off of 0.5 we also report accuracy, precision, recall and the AUC.
+\subsection{Classification and a tree model}
+\textbf{Classification.} The office's question is a yes/no question for each house, so we also predict
+directly whether a house lies above 450. Logistic regression learns the label ``above 450 or not'' (38\% of
+houses are positive, so no class weights are needed) and ranks houses by the predicted probability. The label
+is created only in the last step of the pipeline, so the expert-rule column still learns from the index
+itself. The penalty $C$ is chosen by the hit rate, like $\alpha$.
 
-\subsection{Extra check: a tree model}
- To see whether the register holds more information than a linear model can use, we also fitted gradient
-boosting (\texttt{HistGradientBoostingRegressor}). It builds many small decision trees one after
-another, each correcting the errors of the previous ones, so it can find interactions such as
-``old, oil-heated and small'' by itself. It uses the same pipeline, folds and selection measure as
-the other models. The tree size (7, 15 or 31 leaves) was chosen like $\alpha$; the learning rate was
-fixed at 0.05 with 300 trees, and early stopping was switched off, because it would make the result
-depend on a random hold-out.
-
-Trained on all buildings, gradient boosting reaches the highest hit rate on houses of all variants,
-61.7\%~$\pm$~4.4 (ridge on all buildings: 54.5\%), and the lowest MAE (102.2 on houses, 72.2 on all
-buildings). Trained on houses only, it reaches 59.1\%~$\pm$~4.1. Compared fold by fold with ridge
-trained on houses only (60.4\%), the difference is small and uncertain: $+1.3 \pm 2.9$ and
-$-1.3 \pm 3.1$ points. A flexible model therefore ranks houses about as well as a linear model that
-learns from houses only. Most of the gain over the linear models trained on all buildings seems to
-come from treating houses differently from other buildings, which the tree model does by itself and
-ridge does by learning from houses only.
+\textbf{Gradient boosting.} To see whether the register holds more information than a linear model can use,
+we also fit gradient boosting, which builds many small decision trees one after another and can find
+interactions such as ``old, oil-heated and small'' by itself. It uses the same pipeline and folds; the tree
+size (7, 15 or 31 leaves) is chosen by the hit rate, with a learning rate of 0.05 and 300 trees. Early
+stopping is switched off, because its random hold-out would make the result depend on chance and would not
+respect our groups.
 
 % =====================================================================
 \section{Model comparison in cross-validation}\label{sec:cv}
@@ -221,7 +193,7 @@ Ridge, house interactions         & all & 58.3 $\pm$ 2.7 & 105.5 & 57.1 \\
 Linear regression                 & houses & 57.9 $\pm$ 2.6 & 108.3 & -- \\
 Ridge                             & houses & 60.4 $\pm$ 2.0 & 107.1 & -- \\
 \quad + compactness               & houses & 60.4 $\pm$ 3.3 & 107.3 & -- \\
-Gradient boosting (Section~3.4)   & all & 61.7 $\pm$ 4.4 & 102.2 & 59.7 \\
+Gradient boosting                 & all & 61.7 $\pm$ 4.4 & 102.2 & 59.7 \\
 \bottomrule
 \end{tabular}
 \caption{Cross-validation on one split into five folds: share of buildings above 450 in the top 20\% of the
