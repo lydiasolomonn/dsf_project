@@ -41,8 +41,10 @@
 
 % =====================================================================
 \section{Problem and decision}
-The heating energy used by a building is measured in the canton of Geneva each year with the heating energy index (IDC), in MJ/m\textsuperscript{2} per year. The owners of buildings whose index, averaged over three years, exceeds 450 are required to act upon it \cite{ren}. However, small residential buildings that contain fewer than five heat consumers, especially individual houses, are not obliged to report their indexes. Therefore, there are about 22,000 indexes to which OCEN does not have access. Furthermore, with limited staff, the office has to decide which owners to contact first, for reminders, checks or advice.
-We support the decision with a ranking and pick the top 20\%. For every house without a heating index value we predict its index and sort the houses in descending order, and then the office contacts the top 20\% of the list. The cutoff is the moment of this decision, before a house declares: the model may only use what the office already knows, which is the federal building register (construction period, energy source, size, dwellings, municipality).
+In the canton of Geneva, building owners declare how much energy their building uses for heating, and the canton converts this into the heating energy index (IDC, in MJ/m\textsuperscript{2} per year). If the 3-year average lies above 450, the owner must have an energy audit and take improvement measures \cite{ren}. For villas and small residential buildings, the declaration is still voluntary, and the energy office (OCEN) is preparing to include them \cite{villas}. It therefore has no index for about 22,000 small residential buildings, most of them houses. With limited staff, it wants to know in advance which of these owners are likely above 450, so that it can contact them first with information and advice.
+
+We support this decision with a ranking. For each undeclared house we predict its 3-year average index from the federal building register, the only source that covers every house before it declares (construction period, energy source, size, dwellings, municipality). The model learns from buildings that have already declared. The office would contact the owners at the top of the ranking; we judge the models by the share of houses really above 450 among the top 20\% (Section~3.2).
+
 
 % ======================================================================
 \section{Data}
@@ -346,33 +348,21 @@ On the 195 test houses, 61.5\% of the houses in the model's top 20\% are really 
 \begin{thebibliography}{9}
 
 
-\bibitem{ren} République et canton de Genève, Règlement d'application de la loi sur
-l'énergie (REn), rsGE L 2 30.01, art.~14 al.~1, as amended on 13 April 2022.
-\url{https://silgeneve.ch/legis/data/rsg_l2_30p01.htm}
+\bibitem{ren} République et canton de Genève, Règlement d'application de la loi sur l'énergie (REn), rsGE L 2 30.01, art.~14 al.~1, as amended on 13 April 2022. \url{https://silgeneve.ch/legis/data/rsg_l2_30p01.htm}
 
-\bibitem{idc} Canton of Geneva (SITG), IDC des bâtiments
-(\texttt{SCANE\_INDICE\_MOYENNES\_3\_ANS}). Downloaded on 13 November 2026.
-\url{https://ckan.opendata.swiss/perma/SCANE_INDICE_MOYENNES_3_ANS@canton-geneve}
+\bibitem{villas} République et canton de Genève, Propriétaires de villas et de petits immeubles d'habitation (IDC), last updated 3 November 2025. \url{https://www.ge.ch/connaitre-consommation-energie-batiment-idc/proprietaires-villas-petits-immeubles-habitation}
 
-\bibitem{status} Canton of Geneva (SITG), Declaration status per building
-(\texttt{OCEN\_ETAT\_IDC\_PUBLIC}). Downloaded on 13 November 2026.
-\url{https://ckan.opendata.swiss/en/perma/OCEN_ETAT_IDC_PUBLIC@canton-geneve}
+\bibitem{idc} Canton of Geneva (SITG), IDC des bâtiments (\texttt{SCANE\_INDICE\_MOYENNES\_3\_ANS}). Downloaded on 13 November 2026. \url{https://ckan.opendata.swiss/perma/SCANE_INDICE_MOYENNES_3_ANS@canton-geneve}
 
-\bibitem{boilers} Canton of Geneva (SITG), Bâtiments et chaudières centrales
-(\texttt{SCANE\_RELATION\_BATI\_CHAUDIERE}). Downloaded on 13 November 2026.
-\url{https://sitg.ge.ch/donnees/scane-relation-bati-chaudiere}
+\bibitem{status} Canton of Geneva (SITG), Declaration status per building (\texttt{OCEN\_ETAT\_IDC\_PUBLIC}). Downloaded on 13 November 2026. \url{https://ckan.opendata.swiss/en/perma/OCEN_ETAT_IDC_PUBLIC@canton-geneve}
 
-\bibitem{gwr} Federal Statistical Office (FSO), Federal Register of Buildings and
-Dwellings (GWR), canton of Geneva, with code list
-(\texttt{gebaeude\_batiment\_edificio}, \texttt{kodes\_codes\_codici}).
-Downloaded on 13 November 2026. \url{https://www.housing-stat.ch/__publicdata}
+\bibitem{boilers} Canton of Geneva (SITG), Bâtiments et chaudières centrales (\texttt{SCANE\_RELATION\_BATI\_CHAUDIERE}). Downloaded on 13 November 2026. \url{https://sitg.ge.ch/donnees/scane-relation-bati-chaudiere}
 
-\bibitem{nadeau} C.~Nadeau and Y.~Bengio, Inference for the generalization error,
-\emph{Machine Learning} 52(3), 239--281, 2003. \url{https://doi.org/10.1023/A:1024068626366}
+\bibitem{gwr} Federal Statistical Office (FSO), Federal Register of Buildings and Dwellings (GWR), canton of Geneva, with code list (\texttt{gebaeude\_batiment\_edificio}, \texttt{kodes\_codes\_codici}). Downloaded on 13 November 2026. \url{https://www.housing-stat.ch/__publicdata}
 
-\bibitem{bouckaert} R.~R.~Bouckaert and E.~Frank, Evaluating the replicability of significance tests
-for comparing learning algorithms, in: \emph{Advances in Knowledge Discovery and Data Mining (PAKDD 2004)},
-Lecture Notes in Computer Science 3056, Springer, 3--12, 2004. \url{https://doi.org/10.1007/978-3-540-24775-3_3}
+\bibitem{nadeau} C.~Nadeau and Y.~Bengio, Inference for the generalization error, \emph{Machine Learning} 52(3), 239--281, 2003. \url{https://doi.org/10.1023/A:1024068626366}
+
+\bibitem{bouckaert} R.~R.~Bouckaert and E.~Frank, Evaluating the replicability of significance tests for comparing learning algorithms, in: \emph{Advances in Knowledge Discovery and Data Mining (PAKDD 2004)}, Lecture Notes in Computer Science 3056, Springer, 3--12, 2004. \url{https://doi.org/10.1007/978-3-540-24775-3_3}
 
 \end{thebibliography}
 
