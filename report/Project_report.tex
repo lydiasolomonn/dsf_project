@@ -217,10 +217,7 @@ come from treating houses differently from other buildings, which the tree model
 ridge does by learning from houses only.
 
 % =====================================================================
-\section{Results in cross-validation}
-\owner{Person 4 (4.1), Person 5 (4.2), Person 1 (4.3)}{1 page}
-
-\subsection{Model comparison}
+\section{Model comparison in cross-validation}\label{sec:cv}
 \begin{table}[ht]
 \centering\small
 \begin{tabular}{llccc}
@@ -234,7 +231,7 @@ Expert rule (baseline)   & all & 45.1 $\pm$ 3.5 & 106.1 & 47.1 \\
 Linear regression & all & 54.0 $\pm$ 3.1 & 104.8 & 57.0 \\
 Ridge             & all & 54.5 $\pm$ 3.6 & 106.7 & 56.1 \\
 Lasso             & all & 54.0 $\pm$ 3.1 & 104.9 & 57.1 \\
-Logistic regression (Section~4.2) & all & 53.6 $\pm$ 2.9 & -- & 56.2 \\
+Logistic regression (above 450 or not) & all & 53.6 $\pm$ 2.9 & -- & 56.2 \\
 \midrule
 Ridge without heating and municipality & all & 52.8 $\pm$ 6.1 & 107.2 & 53.4 \\
 \midrule
@@ -252,36 +249,32 @@ judged on houses only.}
 \label{tab:models}
 \end{table}
 
-All models beat both baselines clearly (Table~\ref{tab:models}). Trained on all buildings, the linear models
-put about 54 houses above 450 among every 100 on the list, against 45 for the expert rule and 34 for a random
-list. The type of linear model hardly matters (within 0.5 points), and neither does the expert-rule column
-($-0.9 \pm 3.3$ points without it); we keep it, as it does no harm and is easy to explain to the office.
-Leaving out the municipality, the heating information or both changes the hit rate by $-1.7$ to $+1.3$ points,
-all within one standard error. We keep the full set, but the ranking does not depend on the heating recorded in
-the register, which cannot be checked for undeclared houses.
+All models clearly beat both baselines (Table~\ref{tab:models}). Trained on all buildings, the linear models
+put about 54 problem houses among every 100 on the list, against 45 for the expert rule and 34 for a random
+list. Beyond that, the choice of model and features hardly matters: linear regression, ridge and lasso lie
+within 0.5 points, and leaving out the expert-rule column, the municipality or the heating information
+changes the hit rate by $-1.7$ to $+1.3$ points, all within one standard error. Logistic regression on
+``above 450 or not'' ranks no better (53.6\%), and as a yes/no rule it is right for 66\% of the houses,
+hardly more than the 62\% of always saying ``no''. We keep the regression, which also gives an estimated
+index, and the full feature set; the ranking does not depend on the heating recorded in the register, which
+cannot be checked for undeclared houses.
 
-The largest step is to learn from houses only (see below). On this
-split, compactness gives the same hit rate but removes the systematic error by floor area, and ridge with house
-interactions lies in between. As these candidates lie within one standard error of each other, the final choice
-is made on five splits (Section~\ref{sec:choice}). The MAE hardly separates the models (102 to 108 on houses).
+The real gain comes from treating houses separately. Learning only from the houses of the training folds,
+with its own $\alpha$, raises ridge to 60.4\% ($+6.0 \pm 2.4$ points, better in 4 of 5 folds; linear
+regression $+3.8 \pm 3.4$). The MAE gets slightly worse, so these models do not predict values better, but
+they order the houses better, which is what the list needs.
 
-\phantomsection\label{sec:housesonly}\textbf{Trained on houses only.}
-Since only 9.2\% of our buildings are houses (1,366 of 14,827), we also trained each model on the houses of the training folds only, with its own $\alpha$, and judged both versions on the same validation houses.
-For ridge this clearly helps ($+6.0 \pm 2.4$ points, better in 4 of 5 folds); for linear regression the gain could be chance ($+3.8 \pm 3.4$ points, 3 of 5 folds).
-The MAE gets slightly worse, so these models do not predict exact values better, but they order the houses better, which is what the list needs.
-As $\alpha$ was chosen on the same folds, the ridge gain is slightly optimistic; the final choice follows in Section~\ref{sec:choice}.
-
-\subsection{Classification versus regression}
-Logistic regression ranks houses as well as the regressions, but not better: 54.5\%~$\pm$~2.2 of the houses in its top 20\% lie above 450 without the expert-rule column (53.6\% with it), against 53.6--54.5\% for linear regression, ridge and lasso (Table~\ref{tab:models}). Fold by fold on the same houses, the differences are 0.0 to 0.9 points, smaller than their standard errors (1.1 to 3.7), and logistic regression is ahead in at most 2 of 5 folds (AUC 0.66--0.69 for all). As a yes/no rule it is right for 66\% of the houses, only a little more than the 62\% of saying ``no'' to every house; when it says ``yes'' it is right 57\% of the time (precision), and it finds 48\% of the houses above 450 (recall). Trained on houses only it reaches 57.4\%, still below ridge on houses only (60.4\%). We therefore keep the regression, which ranks as well and also gives an estimated index.
-
-
+On top of this, compactness keeps the hit rate and removes the systematic error by floor area
+(Section~\ref{sec:models}); ridge with house interactions and gradient boosting reach similar values. As
+these candidates lie within one standard error of each other, and $\alpha$ was chosen on the same folds, the
+final choice is made on five splits (Section~\ref{sec:choice}).
 
 % =====================================================================
 \section{Final model and test result}
 \owner{Person 4 (5.1), Person 3 (5.2, 5.3), Person 2 (5.4)}{1 page}
 
 \subsection{Choice of the final model}\label{sec:choice}
-In Section~4 several variants lie within one standard error of each other, and the result of a single split
+In Section~\ref{sec:cv} several variants lie within one standard error of each other, and the result of a single split
 also depends on luck. Before opening the test set, we therefore let four candidates compete on five splits of the
 cross-validation data (the split of Section~3.1 and four new ones with the same rules), each tuned again in every
 split: ridge on houses only, the same with compactness, ridge with house interactions and compactness, and gradient
