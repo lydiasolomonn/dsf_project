@@ -329,20 +329,23 @@ between 400 and 450, close to the threshold. The problem houses the list misses 
 
 % =====================================================================
 \section{Limitations and conclusion}
-Our results have five main limitations. First, we learn from houses that declare and apply the model
-to houses that do not. Most of our declared houses (1,036 of 1,171) have a different declaration status
-than the target group, and the undeclared houses use heat pumps and electric heating more often (12\% vs.\
-4\%), partly because our heating checks removed houses that had recently switched. As the target group has
-no values, the model cannot be checked on it. Second, the register does not record renovations, insulation
-or how a house is used, and it shows today's heating, not the one that produced the value; this causes the
-largest errors. Third, there are few houses: with about 47 houses in the top 20\% of a fold and 39 in the
-test set, differences of a few points may be chance. On the test set, the model and the expert rule cannot
-be told apart (61.5\% vs.\ 59.0\%). Fourth, values fall over time, so older targets (27\% of houses) may be
-up to about 40~MJ/m\textsuperscript{2} too high. Finally, the model ranks houses: it does not measure a
-house's index, and it does not say why a house is high.
+Five limitations apply. First, the model learns from houses that declare and is applied to houses that do
+not. Most of our declared houses (1,036 of 1,171) have a different declaration status than the target group,
+and the undeclared houses use heat pumps and electric heating more often (12\% vs.\ 4\%), partly because our
+heating checks removed houses that had switched. As the target group has no values, the model cannot be
+checked on it. Second, the register does not record renovations, insulation or use, and it shows today's
+heating; this causes the largest errors. Third, with about 47 houses in the top 20\% of a fold and 39 in the
+test set, differences of a few points may be chance. Fourth, values fall over time, so older targets (27\% of
+houses) may be up to about 40~MJ/m\textsuperscript{2} too high. Finally, the model ranks houses; it does not
+measure a house's index or explain it.
 
-On the 195 test houses, 61.5\% of the houses in the model's top 20\% are really above 450, against 35.9\% for a random list; this matches the cross-validation result (60.1\%). For the office, contacting the top 20\% of the 21,377 undeclared houses means about 4,275 owners, of whom about six in ten would be above the limit instead of fewer than four in ten. Our model beats both random choice and the simple expert rule; furthermore, it only needs public data, so the office can use it right away to decide whom to contact first.
- 
+In cross-validation, the model puts clearly more problem houses at the top of the list than the expert rule
+(60.1\% vs.\ 44.7\% in the top 20\%, better in 24 of 25 folds) and than a random list (about 38\%). On the
+test set it reaches 61.5\% as expected, but the expert rule did unusually well there (59.0\%), so the test set
+alone cannot confirm the gain over the rule. For the office, the top 20\% of the 21,377 undeclared houses are
+about 4,275 owners; if these houses behave like our data, about six in ten of them would be above 450, against
+fewer than four in ten for a random choice. The model needs only the public building register, so it can serve
+as a first ranking for the outreach, and it can be checked as soon as the first of these houses declare.
 
 % =====================================================================
 \begin{thebibliography}{9}
