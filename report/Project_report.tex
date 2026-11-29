@@ -34,14 +34,14 @@
 
 \title{Predicting the Heating Energy Index of Geneva Buildings}
 \author{Group 7: Jenny Braunstorfer, Anastasija Stirbanovic, Lydia Kristina Solomon,\\ Kangyue Wang, Elisa Stepanski}
-\date{30.11.2026, Fundamentals of Data Science, University of St.\ Gallen}
+\date{30.11.2026, Data Science Fundamentals, University of St.\ Gallen}
 
 \begin{document}
 \maketitle
 
 % =====================================================================
 \section{Problem and decision}
-In the canton of Geneva, building owners declare how much energy their building uses for heating, and the canton converts this into the heating energy index (IDC, in MJ/m\textsuperscript{2} per year). If the 3-year average lies above 450, the owner must have an energy audit and take improvement measures \cite{ren}. For villas and small residential buildings, the declaration is still voluntary, and the energy office (OCEN) is preparing to include them \cite{villas}. It therefore has no index for about 22,000 small residential buildings, most of them houses. With limited staff, it wants to know in advance which of these owners are likely above 450, so that it can contact them first with information and advice.
+In the canton of Geneva, building owners declare how much energy their building uses for heating, and the canton converts this into the heating energy index (IDC, in MJ/m\textsuperscript{2} per year). If the 3-year average lies above 450, the owner must have an energy audit and take improvement measures \cite{ren}. For villas and small residential buildings, the declaration is still voluntary, and the energy office (OCEN) is preparing to include them \cite{villas}. Therefore, it has no index for about 22,000 small residential buildings, most of them houses. With limited staff, it wants to know in advance which of these owners are likely above 450, so that it can contact them first with information and advice.
 
 We support this decision with a ranking. For each undeclared house we predict its 3-year average index from the federal building register, the only source that covers every house before it declares (construction period, energy source, size, dwellings, municipality). The model learns from buildings that have already declared. The office would contact the owners at the top of the ranking; we judge the models by the share of houses really above 450 among the top 20\% (Section~3.2).
 
@@ -267,8 +267,16 @@ unusually well on these houses (59.0\% vs.\ 44.7\% in cross-validation). The mor
 therefore the cross-validation over 25 folds, where the model is ahead by $15.4 \pm 4.6$ points and better
 in 24 of 25 folds. The MAE on the test houses is 105.2 (expert rule: 109.7).
 
-\subsection{Hit-rate curve and list length}
 
+\subsection{Hit-rate curve and list length}
+The right length of the list depends on how many owners the office can contact, which we do not know. Figure~2 therefore shows the hit rate on the test houses for every list length. The model is above random choice at every length; up to about a quarter of the ranking it is close to the expert rule. Between about 25\% and 60\% it is clearly ahead. Applied to the 21,377 undeclared houses of Section~2.4, a list of 10\% means about 2,140 owners, a list of 20\% about 4,280.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\textwidth]{../output/figures/evaluation_hit_rate_curve.png}
+  \caption{Hit rate by list length on the 195 test houses, with the expert rule, random
+  choice and a perfect model as references. Upper axis: owners in the target group.}
+\end{figure}
 
 \subsection{Error analysis}
 We look at the cross-validation predictions of the final model on the split of Section~3.1, where each house is predicted by a model that never saw it.
