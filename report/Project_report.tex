@@ -125,7 +125,7 @@ with small combinations pulled towards the overall mean, $(n \cdot \text{mean of
 heating information, the municipality, or both, because the register shows today's heating while the target comes
 from earlier years. Every model learns either from all buildings or from the houses of the training folds only.
 
-\textbf{Two extra features for houses.} The cross-validation errors showed that small houses are predicted too high and medium-sized ones too low, which changes the list. A house loses heat through its outer surface, so more surface per m$^2$ of floor means a higher index. Since the register gives the footprint, not the total floor area, this is about 2/floors (roof and floor) plus a multiple of $1/\sqrt{\text{footprint}}$ (walls). These compactness columns need no extra data. House interactions train ridge on all buildings but give houses their own copy of each main feature, which the penalty shrinks unless the data support it.
+\textbf{Two extra features for houses.} The cross-validation errors showed that small houses are predicted too high and medium-sized ones too low, which changes the list. Since the register gives the footprint, not the total floor area, this is about 2/floors (roof and floor) plus a multiple of $1/\sqrt{\text{footprint}}$ (walls). These compactness columns need no extra data. House interactions train ridge on all buildings but give houses their own copy of each main feature, which the penalty shrinks unless the data support it.
 
 \subsection{Logistic regression and gradient boosting}
 The office's question is a yes/no question for each house, so we also predict
@@ -256,9 +256,13 @@ We look at the cross-validation predictions of the final model on the split of S
 
 \textbf{Poor at the level, good at the order.} The predictions spread only about half as much as the true values (standard deviation 80 vs.\ 152 MJ/m\textsuperscript{2}): houses with a true index up to 250 are predicted on average 168 too high, houses above 700 on average 314 too low, while near the threshold (350--550) the errors are much smaller. The predicted index of a single house is therefore not reliable (MAE 107 MJ/m\textsuperscript{2}), but a house with a high true value usually still gets a higher prediction than one with a low value, and the list only needs this order.
 
-\textbf{Which houses are on the list?} The office would contact the 235 houses (20\% of 1,171) with the highest predictions; 142 of them are problem houses (hits). The list is dominated by oil heating and age: oil-heated houses are a third of all houses, but make up 70\% of the hits and 74\% of the 93 houses on the list
-that are below 450. Of these 93, 56 lie
-between 400 and 450, close to the threshold. The problem houses the list misses mostly heat with gas (67\%) and were often built before 1919 (21\%); their median prediction is 434, just below the cut, against a median true value of 549.
+\textbf{Which houses are on the list?} The office would contact the 235 houses (20\% of
+1,171) with the highest predictions; 142 of them are problem houses. The list is
+dominated by oil heating: oil-heated houses are a third of all houses, but make up 70\%
+of the problem houses on the list and 74\% of the 93 houses on it that are below 450.
+Of these 93, 56 lie between 400 and 450, close to the threshold. The problem houses the
+list misses mostly heat with gas (67\%) and were often built before 1919 (21\%); their
+median prediction is 434, just below the cut, against a median true value of 549.
 
 \textbf{Limits of the register.} The largest errors are single houses with extreme values (e.g.\ a true index of 1,499 predicted as 416); whether they were renovated or have a wrong heated floor area, the register does not show, so a model built on it cannot predict them.
 
