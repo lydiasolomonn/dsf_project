@@ -268,13 +268,9 @@ median prediction is 434, just below the cut, against a median true value of 549
 
 % =====================================================================
 \section{Limitations and conclusion}\label{sec:limits}
-Five limitations apply. First, the model learns from houses that declare and is applied to houses that do
-not. Most of our declared houses (1,036 of 1,171) have a different declaration status than the target group,
-and the undeclared houses use heat pumps and electric heating more often (12\% vs.\ 4\%), partly because our
-heating checks removed houses that had switched. As the target group has no values, the model cannot be
-checked on it. Second, the register does not record renovations, insulation or use, and it shows today's
-heating; this causes the largest errors. Third, with about 47 houses in the top 20\% of a fold and 39 in the
-test set, differences of a few points may be chance. Fourth, values fall over time, so older targets (27\% of
+Four limitations apply. First, the register does not record renovations, insulation or use, and it shows today's
+heating; this causes the largest errors. Second, with about 47 houses in the top 20\% of a fold and 39 in the
+test set, differences of a few points may be chance. Third, values fall over time, so older targets (27\% of
 houses) may be up to about 40~MJ/m\textsuperscript{2} too high. Finally, the model ranks houses; it does not
 measure a house's index or explain it.
 
