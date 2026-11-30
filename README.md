@@ -105,7 +105,7 @@ pulled towards the overall mean: (n · mean of the combination + m · overall me
 11. Energy groups: `energy_group` (8 groups) instead of the 18 register codes; "other" mainly holds "Unbestimmt" and "Andere".
 12. Rare categories: categories seen fewer than 20 times in training, or not at all, go into one "infrequent" column.
 13. Numbers: missing floors are filled with the training median; floor area, floors and dwellings are log(1 + x)-transformed
-against their strong skew and standardised, which ridge and lasso need.
+against their strong skew and standardised, which ridge and lasso need. `floor_area` is the register's footprint (GAREA), not the heated floor area; the name is kept for compatibility.
 14. No dropped dummy: every category keeps its own column. Ridge and lasso do not need a reference category, and the
 predictions of linear regression do not change.
 
